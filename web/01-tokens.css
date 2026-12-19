@@ -1,0 +1,149 @@
+/* Reading surfaces, subject dimensions, optical cinema console and motion tokens. */
+/* Map curly quotes U+2018-201D to DengXian/PingFang SC so Windows never uses Microsoft YaHei UI's inverted ticks. */
+@font-face {
+  font-family: "CJKQuote";
+  src: local("PingFang SC"), local("DengXian"), local("SimHei");
+  unicode-range: U+2018-201D;
+}
+:root {
+  --bg-ground: #FAFBFD;
+  --bg-rail: #F3F6FB;
+  --bg-surface: #FFFFFF;
+  --bg-stage: #F6F9FE;
+  --bg-glass: rgba(250, 251, 253, 0.88);
+  --bg-hover: #EBF1FA;
+  --bg-active: #E1ECFF;
+  --border-subtle: #E4EAF3;
+  --border-strong: #CBD5E4;
+  --text-primary: #0F172A;
+  --text-reading: #1E293B;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+  --brand-accent: #1D56D8;
+  --value: #A14A07;
+  --value-bg: #FEF7EA;
+  --value-border: #F3D098;
+  --knowledge: #1A5CE0;
+  --knowledge-bg: #EFF6FF;
+  --knowledge-border: #B8D4FE;
+  --skill: #087A6A;
+  --skill-bg: #ECFBF7;
+  --skill-border: #9EE2D6;
+  --thinking: #6345C9;
+  --thinking-bg: #F5F3FF;
+  --thinking-border: #C9BFFE;
+  --cinema-bg: #0A1324;
+  --cinema-bar: #0E1A31;
+  --cinema-chip: #14233F;
+  --cinema-chip-hover: #1B2E52;
+  --cinema-chip-on: #1F3B6E;
+  --cinema-border: #203356;
+  --cinema-text: #F1F5F9;
+  --cinema-sub: #A3B6D4;
+  --cinema-accent: #6EA8FE;
+  --cinema-shadow: 0 18px 44px rgba(8, 16, 34, 0.18), 0 2px 8px rgba(8, 16, 34, 0.09);
+  --font: "CJKQuote", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "DengXian", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --small: 13px;
+  --control: 14px;
+  --body: clamp(17px, 1.2vw, 18.5px);
+  --title: clamp(28px, 2.75vw, 40px);
+  --space: 8px;
+  --gutter: clamp(24px, 4vw, 64px);
+  --touch: 44px;
+  --round: 12px;
+  --radius: 20px;
+  --shadow: 0 14px 42px rgba(15, 29, 58, 0.08), 0 2px 6px rgba(15, 29, 58, 0.04);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 0.85, 0.45);
+  --dur-tap: 100ms;
+  --dur-panel: 200ms;
+  --dur-space: 260ms;
+  --dur-press: 75ms;
+  --button: #1D56D8;
+  --on-button: #FFFFFF;
+  --caption: color-mix(in srgb,var(--text-muted) 74%,var(--text-primary));
+  --soft: var(--text-secondary);
+  --muted: var(--caption);
+  --ink: var(--text-primary);
+  --reading: var(--text-reading);
+  --blue: var(--brand-accent);
+  --action: color-mix(in srgb,var(--blue) 88%,var(--ink));
+  --panel: var(--bg-rail);
+  --ground: var(--bg-ground);
+  --raised: var(--bg-surface);
+  --select: var(--bg-active);
+  --ripple: var(--bg-hover);
+  --line: var(--border-subtle);
+  --rim: var(--border-strong);
+  color-scheme: light;
+}
+:root[data-theme=night] {
+  --bg-ground: #080D18;
+  --bg-rail: #0C1322;
+  --bg-surface: #111B30;
+  --bg-stage: #0C1527;
+  --bg-glass: rgba(10, 16, 30, 0.86);
+  --bg-hover: #182641;
+  --bg-active: #1D3561;
+  --border-subtle: #1D2B44;
+  --border-strong: #2F4466;
+  --text-primary: #F1F5F9;
+  --text-reading: #DCE6F4;
+  --text-secondary: #B4C4DC;
+  --text-muted: #94A3B8;
+  --brand-accent: #6EA8FE;
+  --value: #F8B858;
+  --value-bg: #291E10;
+  --value-border: #634518;
+  --knowledge: #6BB2FF;
+  --knowledge-bg: #10223F;
+  --knowledge-border: #284F8A;
+  --skill: #42DFC4;
+  --skill-bg: #0C2826;
+  --skill-border: #1D5B53;
+  --thinking: #B09CFF;
+  --thinking-bg: #1D1838;
+  --thinking-border: #46397D;
+  --cinema-bg: #081020;
+  --cinema-bar: #0C172C;
+  --cinema-chip: #12213D;
+  --cinema-chip-hover: #192D52;
+  --cinema-chip-on: #203E73;
+  --cinema-border: #22375C;
+  --cinema-shadow: 0 20px 48px rgba(0, 0, 0, 0.42), 0 2px 8px rgba(0, 0, 0, 0.24);
+  --shadow: 0 16px 44px rgba(0, 0, 0, 0.38), 0 2px 8px rgba(0, 0, 0, 0.2);
+  --button: #6EA8FE;
+  --on-button: #080D18;
+  color-scheme: dark;
+}
+*,:before,:after {box-sizing:border-box}
+html,body {height:100%;margin:0;overflow:hidden}
+body {font:16px/1.6 var(--font);background:var(--ground);color:var(--ink);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+svg {font-family:var(--font)}
+h1,h2,h3,h4,p,ol,figure {margin:0}
+h1,h2,h3 {line-height:1.36;text-wrap:balance}
+h1 {font-size:var(--title);letter-spacing:-.026em;font-weight:720}
+h2 {font-size:clamp(20px,1.55vw,24px);letter-spacing:-.015em;font-weight:680}
+small {font-size:var(--small)}
+button,input {font:inherit;color:inherit}
+button,summary {cursor:pointer;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent;transition:background-color var(--dur-tap) var(--ease-spring),color var(--dur-tap) var(--ease-spring),border-color var(--dur-tap) var(--ease-spring),box-shadow var(--dur-tap) var(--ease-spring),transform var(--dur-tap) var(--ease-spring)}
+button {display:inline-flex;justify-content:center;align-items:center;gap:6px;min-width:var(--touch);min-height:var(--touch);background:transparent;border:0;border-radius:var(--round);padding:0 10px;font-size:var(--control);font-weight:520;line-height:1.45;text-align:inherit}
+button:disabled {color:var(--muted);cursor:default;opacity:.48}
+button:active:not(:disabled) {transform:scale(.98);transition-duration:var(--dur-press)}
+button.ib:active:not(:disabled) {transform:scale(.94)}
+summary:active,.clusterNode:active,.dictionaryRow:active,.bookmarkRow:active,.nextReading:active,.toArticle:active,.pathLink:active,.leaf:active,.chapBtn:active,.dictBtn:active,.gradeEntry:active,.result:active,.inlineWord:active {transform:none!important}
+.ib {width:var(--touch);height:var(--touch);flex:none;padding:0;color:var(--soft)}
+.ico {flex:none;display:block;pointer-events:none}
+.plain {color:var(--action);padding-inline:10px}
+.sense,.yearPart {display:inline-block}
+:focus-visible {outline:2px solid var(--blue);outline-offset:-2px}
+[hidden],dialog:not([open]) {display:none!important}
+* {scrollbar-color:var(--rim) transparent;scrollbar-width:thin}
+::selection,mark {background:var(--select);color:var(--action)}
+@media (hover:hover) {
+  button:not(:disabled):hover,summary:hover {background-color:var(--ripple);color:var(--action)}
+}
+@media (prefers-reduced-motion: reduce) {
+  *,*::before,*::after {transition-duration:0s!important;animation-duration:0s!important;scroll-behavior:auto!important}
+  button:active:not(:disabled),button.ib:active:not(:disabled),summary:active {transform:none}
+}
