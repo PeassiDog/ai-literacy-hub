@@ -4,6 +4,15 @@
 
 **AI Literacy Hub**
 
+<p>
+  <b>简体中文</b> ·
+  <a href="i18n/README_EN.md">English</a> ·
+  <a href="i18n/README_JA.md">日本語</a> ·
+  <a href="i18n/README_FR.md">Français</a> ·
+  <a href="i18n/README_DE.md">Deutsch</a> ·
+  <a href="i18n/README_KO.md">한국어</a>
+</p>
+
 **给零基础学生、家长和老师看的免费可视化 AI 知识地图——不用先学编程或数学，打开网页就能真正看懂人工智能。**
 
 <p>
