@@ -59,8 +59,7 @@ def pack_assets():
     packed = {}
     if assets_dir.exists():
         for p in sorted(assets_dir.glob('*.webp')):
-            b64 = base64.b64encode(p.read_bytes()).decode('ascii')
-            packed[p.stem] = 'data:image/webp;base64,' + b64
+            packed[p.stem] = 'web/assets/' + p.name
     return packed
 
 
@@ -297,17 +296,37 @@ def assemble(data=None, code=None):
     if code is None:
         code = sources()
     css = '\n'.join((WEB / name).read_text('utf-8') for name in STYLES)
-    js = '\n'.join(code[name] for name in SCRIPTS)
-    js = js.replace('SIGNAL_DATA', inline(load('signals')))
-    js = js.replace('SPOKEN_EXAMPLES', inline(load('pronunciations')))
-    subprocess.run(['node', '--check'], input=js.encode('utf-8'), check=True)
+    prons = load('pronunciations')
+    pron_meta = {k: {kk: vv for kk, vv in v.items() if kk != 'audio'} for k, v in prons.items()}
+    pron_audio = {k: v['audio'] for k, v in prons.items() if 'audio' in v}
+    corpus_js = 'window.__CORPUS_DATA__=' + inline(data) + ';\n'
+    audio_js = 'window.__AUDIO_BANK__=' + inline(pron_audio) + ';\n'
+    app_js = '\n'.join(code[name] for name in SCRIPTS)
+    app_js = app_js.replace('SIGNAL_DATA', inline(load('signals')))
+    app_js = app_js.replace('SPOKEN_EXAMPLES', inline(pron_meta))
+    for label, chunk in (('corpus.js', corpus_js), ('app.js', app_js), ('audio.js', audio_js)):
+        subprocess.run(['node', '--check'], input=chunk.encode('utf-8'), check=True)
+        if re.search(r'https?://|@import|url\(\s*["\x27]?//|fetch\s*\(|XMLHttpRequest|WebSocket', chunk, re.I):
+            raise ValueError(f'{label} 中出现了外部依赖')
     template = (WEB / 'index.html').read_text('utf-8')
     if not all(rule in template for rule in ('Content-Security-Policy', "default-src 'none'", "connect-src 'none'")):
         raise ValueError('离线页缺少内容安全策略')
-    doc = template.replace('/* STYLES */', css).replace('DATA_HERE', inline(data)).replace('/* JS */', js)
-    if re.search(r'https?://|@import|<script[^>]+src=|<link\s+|url\(\s*["\x27]?//|fetch\s*\(|XMLHttpRequest|WebSocket', doc, re.I):
+    scripts_tag = (
+        '<script defer src="web/dist/corpus.js" onerror="window.__ATLAS_FAIL__&&window.__ATLAS_FAIL__(\'词条数据包下载中断，请点击重新加载\')"></script>\n'
+        '<script defer src="web/dist/app.js" onerror="window.__ATLAS_FAIL__&&window.__ATLAS_FAIL__(\'网页主程序下载中断，请点击重新加载\')"></script>'
+    )
+    doc = template.replace('/* STYLES */', css).replace('<!-- BUNDLE_SCRIPTS -->', scripts_tag)
+    if re.search(r'https?://|@import|<link\s+|url\(\s*["\x27]?//|fetch\s*\(|XMLHttpRequest|WebSocket', doc, re.I):
         raise ValueError('离线页中出现了外部依赖')
-    return doc.encode('utf-8')
+    for m in re.finditer(r'<script[^>]+src=["\']([^"\']+)["\']', doc, re.I):
+        if not m.group(1).startswith('web/dist/'):
+            raise ValueError(f'不允许的外部脚本路径 {m.group(1)}')
+    return {
+        'html': doc.encode('utf-8'),
+        'corpus.js': corpus_js.encode('utf-8'),
+        'app.js': app_js.encode('utf-8'),
+        'audio.js': audio_js.encode('utf-8'),
+    }
 
 
 def build():
@@ -316,25 +335,36 @@ def build():
     return assemble(data, code)
 
 
+def write_atomic(path, payload):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists() and path.read_bytes() == payload:
+        return
+    temp = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, suffix='.part', delete=False) as stream:
+            temp = Path(stream.name)
+            stream.write(payload)
+        if temp.read_bytes() != payload:
+            raise OSError(f'写入不完整，已保留原文件 {path}')
+        temp.replace(path)
+    finally:
+        if temp:
+            temp.unlink(missing_ok=True)
+
+
 def main():
     if len(sys.argv) > 1:
         raise SystemExit('请直接运行 build_project.py，仅生成正式离线网页。')
-    result = build()
-    TARGET.parent.mkdir(exist_ok=True)
-    if not TARGET.exists() or TARGET.read_bytes() != result:
-        temp = None
-        try:
-            with tempfile.NamedTemporaryFile(dir=TARGET.parent, suffix='.part', delete=False) as stream:
-                temp = Path(stream.name)
-                stream.write(result)
-            if temp.read_bytes() != result:
-                raise OSError('写入不完整，已保留原网页')
-            temp.replace(TARGET)
-        finally:
-            if temp:
-                temp.unlink(missing_ok=True)
+    parts = build()
+    dist_dir = WEB / 'dist'
+    write_atomic(dist_dir / 'corpus.js', parts['corpus.js'])
+    write_atomic(dist_dir / 'app.js', parts['app.js'])
+    write_atomic(dist_dir / 'audio.js', parts['audio.js'])
+    write_atomic(TARGET, parts['html'])
     print(TARGET)
-    print('SHA-256', hashlib.sha256(result).hexdigest())
+    print('SHA-256', hashlib.sha256(parts['html']).hexdigest())
+    for name in ('corpus.js', 'app.js', 'audio.js'):
+        print(dist_dir / name, len(parts[name]), 'bytes')
 
 
 if __name__ == '__main__':
