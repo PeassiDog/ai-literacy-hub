@@ -32,9 +32,32 @@ function soundLabel(el,active,paused=false){
  el.querySelector('span').textContent=title;
  if(!lowMotion.matches)settleItem(el.querySelector('svg'))
 }
+let audioBankTask=null;
+function ensureAudioBank(){
+ if(window.__AUDIO_BANK__)return Promise.resolve(window.__AUDIO_BANK__);
+ if(audioBankTask)return audioBankTask;
+ audioBankTask=new Promise((res,rej)=>{
+  const sc=document.createElement('script');
+  sc.src='web/dist/audio.js';
+  sc.onload=()=>{
+   const bank=window.__AUDIO_BANK__||{};
+   for(const [k,v] of Object.entries(bank))if(soundSamples[k]&&!soundSamples[k].audio)soundSamples[k].audio=v;
+   res(bank);
+  };
+  sc.onerror=()=>{audioBankTask=null;rej(new Error('audio load failed'))};
+  document.head.appendChild(sc);
+ });
+ return audioBankTask;
+}
 function sayWord(key,el){
  const s=lessonSound(key);
- if(!s?.audio||!el)return;
+ if(!s||!el)return;
+ if(!s.audio&&soundSamples[key]===s){
+  toast('正在载入这段示范读音…');
+  ensureAudioBank().then(()=>{if(soundSamples[key]?.audio)sayWord(key,el);else toast('这段声音暂时无法播放')}).catch(()=>toast('示范读音加载失败，请稍后重试'));
+  return
+ }
+ if(!s.audio)return;
  if(spoken?.opener===el){
     if(!spoken.paused){
       spoken.pause();voiceSweep?.pause();soundLabel(el,false,true)

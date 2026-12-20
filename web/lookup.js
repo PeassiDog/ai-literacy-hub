@@ -1,5 +1,5 @@
 /* Browser-only data. No search term leaves this file. */
-const DATA=JSON.parse(document.getElementById('corpus').textContent);
+const DATA=window.__CORPUS_DATA__||JSON.parse(document.getElementById('corpus').textContent);
 const {words,articles,sections,cells,books}=DATA;
 const by=(xs,k)=>Object.assign(Object.create(null),Object.fromEntries(xs.map(a=>[a[k],a])));
 const U=by(articles,'id'),W=by(words,'id'),K=by(cells,'key'),names=by(words,'name');
