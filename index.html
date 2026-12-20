@@ -162,7 +162,7 @@ summary:active,.clusterNode:active,.dictionaryRow:active,.bookmarkRow:active,.ne
 /* Stationary header and adaptive reading rail across the five destinations. */
 body {display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);--rail-w:clamp(264px,20vw,308px)}
 #mast {display:grid;position:relative;z-index:20;isolation:isolate;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:clamp(10px,1.4vw,26px);padding:8px clamp(14px,1.8vw,32px);background:var(--bg-glass);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
-#mast:empty {display:none}
+#mast:empty {height:0;min-height:0;padding:0;border:0;overflow:hidden}
 .identity,.tools,.find,.rTop,.topActions {display:flex;align-items:center}
 .identity {gap:4px}
 body:not(.compactRail) .hamb {color:var(--soft)}
