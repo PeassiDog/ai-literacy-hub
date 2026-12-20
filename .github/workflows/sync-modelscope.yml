@@ -1,0 +1,75 @@
+name: Sync to ModelScope Studio (China Mirror)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'web/dist/**'
+      - 'web/assets/**'
+      - '可视化原理图/**'
+      - 'README.md'
+      - 'SOURCES.md'
+      - 'LICENSE'
+  workflow_dispatch:
+
+concurrency:
+  group: sync-modelscope
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout GitHub repository
+        uses: actions/checkout@v4
+
+      - name: Sync static site to ModelScope Studio
+        env:
+          MS_TOKEN: ${{ secrets.MODELSCOPE_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${MS_TOKEN}" ]; then
+            echo "MODELSCOPE_TOKEN secret is not set" >&2
+            exit 1
+          fi
+          AUTH=$(printf 'oauth2:%s' "${MS_TOKEN}" | base64 -w 0)
+          git -c "http.extraHeader=Authorization: Basic ${AUTH}" clone --depth 1 \
+            https://www.modelscope.cn/studios/PXbuilder/ai-literacy-hub.git /tmp/ms_studio
+
+          cd /tmp/ms_studio
+          cp "${GITHUB_WORKSPACE}/index.html" ./index.html
+          cp "${GITHUB_WORKSPACE}/LICENSE" ./LICENSE
+          cp "${GITHUB_WORKSPACE}/SOURCES.md" ./SOURCES.md
+          mkdir -p ./web/dist ./web/assets ./可视化原理图
+          rsync -a --delete "${GITHUB_WORKSPACE}/web/dist/" ./web/dist/
+          rsync -a --delete "${GITHUB_WORKSPACE}/web/assets/" ./web/assets/
+          rsync -a --delete "${GITHUB_WORKSPACE}/可视化原理图/" ./可视化原理图/
+
+          {
+            cat <<'EOF'
+          ---
+          tags:
+          - AI素养
+          - 知识图谱
+          - education
+          - 中小学教育
+          deployspec:
+            entry_file: index.html
+          license: CC-BY-NC-4.0
+          ---
+
+          EOF
+            cat "${GITHUB_WORKSPACE}/README.md"
+          } > ./README.md
+
+          git config user.name "PeassiDog"
+          git config user.email "peassidog@users.noreply.github.com"
+          git config http.postBuffer 524288000
+          git add -A
+          if git diff --cached --quiet; then
+            echo "ModelScope Studio is already up to date."
+          else
+            git commit -m "Auto-sync from GitHub (${GITHUB_SHA::7})"
+            git -c "http.extraHeader=Authorization: Basic ${AUTH}" push origin HEAD
+          fi
