@@ -388,7 +388,7 @@ let playerSight=null;
 function watchVisibility(node){
  if(!window.IntersectionObserver||!node)return;
  if(!playerSight)playerSight=new IntersectionObserver(records=>{
-   const e=records.at(-1);
+   const e=records[records.length-1];
    if(e&&e.target===$('#player')&&!e.isIntersecting&&!manual&&!pop.open&&playing)pause()
  });
  playerSight.disconnect();playerSight.observe(node)
@@ -928,6 +928,7 @@ document.addEventListener('focusin',e=>{
 });
 document.addEventListener('scroll',hideTip,true);
 
+try{
 const startLocation=recall('place',null);
 const [,startView,field]=urlKey().split('/');
 if(!urlKey()){
@@ -952,6 +953,11 @@ if(!urlKey()){
 }else if(startLocation?.page==='read'&&startLocation.key===article.id&&urlKey()===(startLocation.word||article.id))restore(startLocation);
 else show();
 try{history.replaceState({entry:savePlace(),depth:historyCursor},'',location.href)}catch{}
+if(typeof window.__ATLAS_DONE__==='function')window.__ATLAS_DONE__();
+}catch(bootErr){
+ if(typeof window.__ATLAS_FAIL__==='function')window.__ATLAS_FAIL__(bootErr);
+ throw bootErr;
+}
 
 if(typeof window.requestIdleCallback==='function')requestIdleCallback(prepareLookup);
 else setTimeout(prepareLookup,110);

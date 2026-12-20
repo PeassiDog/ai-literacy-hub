@@ -100,10 +100,10 @@ function mapRewind(slot){
 }
 function validTrail(raw,id){
  const items=Array.isArray(raw)?raw.filter(k=>typeof k==='string'&&U[k]).slice(-128):[];
- return items.at(-1)===id?items:[id]
+ return items[items.length-1]===id?items:[id]
 }
 function atlasPath(o){
- const list=o.trail,prev=list.at(-2);
+ const list=o.trail,prev=list.length>1?list[list.length-2]:undefined;
  const show=list;
  const crumbs=show.map((id,j)=>{
    const item=U[id];
@@ -315,7 +315,7 @@ function updatePoint(o,target,previous=null,reset=false){
  travelLog=validTrail(previous?.trail||travelLog,target.id);
  o.trail=[...travelLog];o.previousViews=past||oldCameras(previous,travelLog);
  o.a=target;o.point=universeByID.get(target.id);
- o.previous=universeByID.get(o.trail.at(-2));o.incoming=o.previous?.edges.get(o.point.id);
+ o.previous=universeByID.get(o.trail.length>1?o.trail[o.trail.length-2]:undefined);o.incoming=o.previous?.edges.get(o.point.id);
  o.tab=previous?.mode==='terms'?'terms':'linked';o.large=!!previous?.large;
  o.guide=!!previous?.guide;
  o.departOverview=previous?.poseVersion===2&&previous.depart?restorePose(o,previous.depart):null;

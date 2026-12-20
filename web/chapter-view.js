@@ -424,7 +424,7 @@ function toggleLensStar(id){
 function closeChapterStage(o=orbitView,toPanorama=true){
  const c=o?.chapter;if(!c)return;
  if(c.full&&!toPanorama){toggleFullReader();return}
- const top=browseHistory.at(-1);
+ const top=browseHistory[browseHistory.length-1];
  if(top?.page==='explore'&&!top.chapter){back();return}
  push();
  retireChapter(o,false);

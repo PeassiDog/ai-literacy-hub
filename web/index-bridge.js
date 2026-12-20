@@ -42,7 +42,7 @@ function searchLibrary(input){
     if(straight)return [{...straight,score:211}]
  }
  const docKey=s=>s.replace(/(?:202[56]年?(?:版)?|全文|通知|电子版|文件|原文|查阅|下载|教育部|在哪|哪里|请问|查看|想看|找到)/g,'');
- const policyQuery=/(素养框架|使用指南|教育指南|通识指南|行动计划|教育部|每学期|(?<!上|选|下|听|备|讲|授|开|报|补|代|教|排|网)课时|几节课)/.test(q);
+ const policyQuery=/(素养框架|使用指南|教育指南|通识指南|行动计划|教育部|每学期|几节课)/.test(q)||/(?:^|[^上选下听备讲授开报补代教排网])课时/.test(q);
  const choices=guideWords.map(([key,name,d,names])=>{
    const full=names.includes(part)||names.includes(q),prefix=part.length>=3&&names.some(s=>s.startsWith(part));
    const typo=part.length>=4&&names.some(s=>s.length>=4&&distance(s,part,1)===1);
@@ -149,7 +149,7 @@ function searchLibrary(input){
  if(!policyQuery&&asksUse&&tool&&!/(作弊|测验|开卷|考试|试卷|隐私|照片|上传|授权|署名|代写|抄袭|当自己的|读后感)/.test(q)){
    if(/高中|高[一二三123](?:年级)?|(?:十|十[一二]|10|11|12)年级|高中学段/.test(q))grades.push(2);
    if(/初中|初[一二三123](?:年级)?|[七八九789]年级|初中学段/.test(q))grades.push(1);
-   if(/小学|(?<![初高十1])[一二三四五六1-6]年级|小学学段/.test(q))grades.push(0);
+   if(/小学|小学学段/.test(q)||/(?:^|[^初高十1])[一二三四五六1-6]年级/.test(q))grades.push(0);
    if(/中小学/.test(q))grades.splice(0,grades.length,0,1,2);
    else if(/中学生/.test(q)&&!grades.length)grades.push(1,2);
    grades.sort((a,b)=>a-b)

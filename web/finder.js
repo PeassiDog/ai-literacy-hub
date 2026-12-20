@@ -88,7 +88,7 @@ function promptMatches(input,q){
       if(limit===1&&k[0]!==word[0]&&k[i-1]!==word[z-1])continue;
       const d=distance(k,word,limit);
       if(d>limit)continue;
-      if(!latin&&d>1&&(k[0]!==word[0]||k.at(-1)!==word.at(-1)))continue;
+      if(!latin&&d>1&&(k[0]!==word[0]||k[k.length-1]!==word[word.length-1]))continue;
       const switched=d===1&&z===i&&word.split('').sort().join('')===k.split('').sort().join('');
       const extended=bonus>=0&&q.length>z;
       const confidence=switched?171.2:d>1?110:extended?142:122;

@@ -922,7 +922,7 @@ function flowerBallot(k){
  }
  distances.sort((a,b)=>a.squared-b.squared||a.id-b.id);
  const take=distances.slice(0,k),a=take.filter(n=>n.kind==='甲').length;
- return{take,list:distances.slice(0,5),a,b:k-a,guess:2*a>k?'甲':'乙',truth:test[4]===1?'甲':'乙',limit:take.at(-1).squared,
+ return{take,list:distances.slice(0,5),a,b:k-a,guess:2*a>k?'甲':'乙',truth:test[4]===1?'甲':'乙',limit:take[take.length-1].squared,
     petal:test[2],sepal:test[1]}
 }
 const nearState=(v=4)=>({toA:Math.abs(v-3),toB:Math.abs(v-6),win:v<4.5?'甲':v>4.5?'乙':'同样近'});
@@ -1165,7 +1165,8 @@ const pendingCaptions={
  ripple:{0:'先对齐要比较的工作范围。',1:'把写初稿节省的时间画出来。'}
 };
 for(const [id,more] of Object.entries(pendingCaptions)){
- const rows=cues[id]??=Array(scenes[id].steps.length).fill(null);
+ if(cues[id]==null)cues[id]=Array(scenes[id].steps.length).fill(null);
+ const rows=cues[id];
  Object.assign(rows,more)
 }
 

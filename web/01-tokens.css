@@ -61,12 +61,14 @@
   --dur-press: 75ms;
   --button: #1D56D8;
   --on-button: #FFFFFF;
+  --caption: #4E5E75;
   --caption: color-mix(in srgb,var(--text-muted) 74%,var(--text-primary));
   --soft: var(--text-secondary);
   --muted: var(--caption);
   --ink: var(--text-primary);
   --reading: var(--text-reading);
   --blue: var(--brand-accent);
+  --action: #1B4FC4;
   --action: color-mix(in srgb,var(--blue) 88%,var(--ink));
   --panel: var(--bg-rail);
   --ground: var(--bg-ground);
@@ -114,6 +116,10 @@
   --shadow: 0 16px 44px rgba(0, 0, 0, 0.38), 0 2px 8px rgba(0, 0, 0, 0.2);
   --button: #6EA8FE;
   --on-button: #080D18;
+  --caption: #AAB9CE;
+  --caption: color-mix(in srgb,var(--text-muted) 74%,var(--text-primary));
+  --action: #7FB2FE;
+  --action: color-mix(in srgb,var(--blue) 88%,var(--ink));
   color-scheme: dark;
 }
 *,:before,:after {box-sizing:border-box}

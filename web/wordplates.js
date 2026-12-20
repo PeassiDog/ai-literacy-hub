@@ -256,7 +256,7 @@ wordPlot('embed',({q,p,W,mid,head,units,label,group,key,rule})=>{
 function lossRoad(){
  const base=4,goal=6,loss=x=>(x-goal)**2,grad=x=>2*(x-goal);
  const update=(x,rate)=>x-rate*grad(x);
- const at=[base];for(let j=0;j<2;j++)at.push(update(at.at(-1),.25));
+ const at=[base];for(let j=0;j<2;j++)at.push(update(at[at.length-1],.25));
  return {goal,base,at,loss,grad,update}
 }
 function curvePath(f,X,Y,lo,hi,segments=110){

@@ -421,7 +421,8 @@ function hills(k,training=false,role=0){
 // The interactive player installs the immutable drawing fragments once.
 let hillLayers=null;
 function mountainLayers(){
- return hillLayers??=[snowField(true),snowField(true,true),snowField(false),hillScene(true,2,7),hillScene(true,1,6),hillScene(true,0,6),hillScene(true,2,6),...[0,1,2].map(k=>hillScene(false,k,0))]
+ if(hillLayers==null)hillLayers=[snowField(true),snowField(true,true),snowField(false),hillScene(true,2,7),hillScene(true,1,6),hillScene(true,0,6),hillScene(true,2,6),...[0,1,2].map(k=>hillScene(false,k,0))];
+ return hillLayers
 }
 function framesRow(id,x,y,size,alpha=1,selected=false){
  let h=box(x-size/2-4,y-4,size+8,size+8,C.card,9,selected?C.cyan:C.grid,selected?2:1.2);

@@ -26,7 +26,7 @@ let neighboursByGram;
 let termIterator=null,reverseIterator=null;
 function languageMap(budget=Infinity){
  if(neighboursByGram)return neighboursByGram;
- termIterator??=languageEntries();
+ if(termIterator==null)termIterator=languageEntries();
  const limit=performance.now()+budget;
  do{if(termIterator.next().done){termIterator=null;break}}while(performance.now()<limit);
  return neighboursByGram
@@ -55,7 +55,7 @@ function contentChars(text){
 }
 function buildReverse(budget=Infinity){
  if(reverseIndex)return reverseIndex;
- reverseIterator??=reverseEntries();
+ if(reverseIterator==null)reverseIterator=reverseEntries();
  const limit=performance.now()+budget;
  do{if(reverseIterator.next().done){reverseIterator=null;break}}while(performance.now()<limit);
  return reverseIndex

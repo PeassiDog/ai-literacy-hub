@@ -252,7 +252,7 @@ const scaleLoss=x=>Math.pow(x,-.05);
   const pct=(num,den)=>num+' ÷ '+den+' = '+fmt(num*100/den)+'%';
   note=['4 枚金币中捞起 3 枚、漏掉 1 枚。6 个瓶盖中错捞了 2 个。','准确率　'+pct(tp+tn,sum(values))+'。捞对金币和放过瓶盖都算对。','精确率　'+pct(tp,tp+fp)+'。捞起的 5 件里，3 件是真金币。','召回率　'+pct(tp,tp+fn)+'。原有的 4 枚金币里，3 枚被找到了。'][v];
  }else if(i===1||i===2){
-  const a=i===2?km.at(-1):km[v],u=slim?27:39;
+  const a=i===2?km[km.length-1]:km[v],u=slim?27:39;
   H=slim?260:335;
   const X=x=>M+(x-5.5)*u,Y=y=>48+(6-y)*u,colors=[blue,teal];
   const color=g=>i===2&&v!==g?'#b0c0d7':colors[g];

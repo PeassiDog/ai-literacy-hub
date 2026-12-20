@@ -77,12 +77,12 @@ details[open]:not([data-closing])>summary .ico:last-child {transform:rotate(180d
 .mediaStage {position:relative;cursor:zoom-in;background:#F6F9FE;line-height:0}
 #popup .mediaStage {cursor:pointer}
 .mediaFallback {font-size:13px;line-height:1.5;color:var(--soft);flex:1 1 180px}
-.termTooltip:not([hidden]) {width:max-content;max-height:calc(100dvh - 16px);overflow-y:auto;overflow-wrap:anywhere}
+.termTooltip:not([hidden]) {width:max-content;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;overflow-wrap:anywhere}
 .mediaImg,.mediaVideo {display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#F6F9FE}
 #popup .mediaWall.isVideoWall {border:0;background:transparent}
 #popup .mediaWall.isVideoWall .mediaPlate {margin:0;border:1px solid var(--line);box-shadow:none}
 #popup .mediaWall.isVideoWall .mediaTools {display:none}
-#popup .mediaWall.isVideoWall .mediaVideo {max-height:calc(88dvh - 185px)}
+#popup .mediaWall.isVideoWall .mediaVideo {max-height:calc(88vh - 185px);max-height:calc(88dvh - 185px)}
 .mediaBar {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px 14px;border-top:1px solid var(--line);background:var(--raised)}
 .isStaticPlate .mediaBar {justify-content:flex-end}
 .mediaScrubWrap {flex:1 1 160px;min-width:110px;position:relative;display:flex;align-items:center;height:36px}

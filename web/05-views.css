@@ -141,7 +141,7 @@
 .wordnote:not(.entryTerm) {display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;background:var(--select);margin-bottom:14px}
 
 /* Dialogs & Verbatim Framework Drawer */
-dialog {color:var(--ink);background:var(--raised);border:1px solid var(--line);border-radius:22px;padding:0;box-shadow:var(--shadow);max-width:calc(100vw - 28px);max-height:90dvh;overscroll-behavior:contain}
+dialog {color:var(--ink);background:var(--raised);border:1px solid var(--line);border-radius:22px;padding:0;box-shadow:var(--shadow);max-width:calc(100vw - 28px);max-height:90vh;max-height:90dvh;overscroll-behavior:contain}
 dialog::backdrop {background:rgba(7,19,41,.46);backdrop-filter:blur(6px)}
 #mapPanel {width:640px;padding:0 24px 22px}
 #mapPanel .flyTop,.bigHead,.bigHead>div {display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -161,7 +161,7 @@ dialog::backdrop {background:rgba(7,19,41,.46);backdrop-filter:blur(6px)}
 .bigHead>div {flex:none}
 #popup #player,.returning .player {margin:0 auto;width:min(100%,1320px)}
 .artWall {background:var(--bg-stage);border-radius:16px;overflow:hidden;border:1px solid var(--line)}
-.artWall .vectorPlate,.artWall .mediaZoomImg {display:block;width:100%;height:auto;max-height:calc(90dvh - 92px);object-fit:contain;margin:0 auto}
+.artWall .vectorPlate,.artWall .mediaZoomImg {display:block;width:100%;height:auto;max-height:calc(90vh - 92px);max-height:calc(90dvh - 92px);object-fit:contain;margin:0 auto}
 .panFrame {overflow:hidden;position:relative}
 .panReady {cursor:grab;touch-action:none}
 .panReady.held {cursor:grabbing}

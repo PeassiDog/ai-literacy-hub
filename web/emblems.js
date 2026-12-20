@@ -66,7 +66,7 @@ function topicSign(id,{line,path,ring,dot,plot,rand}){
  case 'u3p-5':line(W,2,13,22,13);for(const x of [4,8,16,20])dot(x<12?A:B,x,13,1.3);line(B,12,6,12,19);return
  case 'u3j-8':for(let j=0;j<10;j++)for(let i=0;i<8;i++)if(writing[0].px[j][i]==='1')dot(B,5+2*i,3+2*j,.91);return
  case 'u3j-11':{
-   const st=movieCluster.states.at(-1).labels;
+   const st=movieCluster.states[movieCluster.states.length-1].labels;
    movieCluster.pts.forEach(([x,y],i)=>dot([A,B,W][st[i]],3+(x-270)/620*18,4+(y-92)/238*16,.68));return
  }
  case 'u9j-8':for(const row of flowerBallot(5).list)dot(row.kind==='甲'?A:B,12+row.dx*2.9,12-row.dy*2.9,.81);ring(B,12,12,4.2);dot(B,12,12,1);return

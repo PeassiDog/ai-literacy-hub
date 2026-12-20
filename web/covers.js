@@ -96,7 +96,7 @@ function filmCover(d){
       arrowTo(222,270)+title(330,122,'猜错',C.red,30)+ln(292,134,368,86,C.red,3.6)+
       arrowTo(384,436,110,g)+title(524,122,'纠偏 → 熟 ✓',g,26);tone=g;break;
  case 'cluster':{
-    const st=movieCluster.states.at(-1);
+    const st=movieCluster.states[movieCluster.states.length-1];
     movieCluster.pts.forEach(([x,yy],idx)=>{
        ink+=circ(62+(x-250)*.78,24+(yy-80)*.62,6.2,[u,g,y][st.labels[idx]],.9,C.base,1)
     });

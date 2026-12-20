@@ -48,8 +48,8 @@ function channelPath(points,c,t=1,width=2.4){
  let h=path(d,c,width,.18);
  if(p<=0)return h;
  const lengths=[0];
- for(let i=1;i<points.length;i++)lengths.push(lengths.at(-1)+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
- const span=lengths.at(-1)*p,j=Math.min(lengths.length-1,Math.max(1,lengths.findIndex(l=>l>=span)));
+ for(let i=1;i<points.length;i++)lengths.push(lengths[lengths.length-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
+ const span=lengths[lengths.length-1]*p,j=Math.min(lengths.length-1,Math.max(1,lengths.findIndex(l=>l>=span)));
  const [x,y]=points[j-1],[u,v]=points[j],m=clamp((span-lengths[j-1])/(lengths[j]-lengths[j-1]||1));
  const x1=mix(x,u,m),y1=mix(y,v,m),wire=points.slice(0,j).concat([[x1,y1]]).map(([x,y],k)=>(k?'L':'M')+r2(x)+' '+r2(y)).join('');
  h+=path(wire,c,width*6,.035)+path(wire,c,width*2.8,.10)+path(wire,c,width,.92);
@@ -1111,7 +1111,7 @@ film('fit','欠拟合与过拟合 · 死背旧点噪点会让新点预测变差'
    if(a<=.001)return '';
    const points=Array.from({length:Math.floor(a*120)+1},(_,j)=>[X(j/12),fn(j/12)]);
    if(a<1)points.push([X(10*a),fn(10*a)]);
-   const d=points.map(([x,y],j)=>(j?'L':'M')+r2(x)+' '+r2(y)).join(''),last=points.at(-1);
+   const d=points.map(([x,y],j)=>(j?'L':'M')+r2(x)+' '+r2(y)).join(''),last=points[points.length-1];
    return fade(path(d,c,width*4,.086)+path(d,c,width)+(a<.98?light(...last,c,3.75):''),opacity)
  };
  if(i===5){
@@ -1343,7 +1343,7 @@ film('source','交叉核验 · 同源转载可互校缺字但只算一份依据'
 // display and half depend on the selected theme or the equal-allocation rule.
 const loopCount=(shown,target)=>Math.round(shown/2+target/2);
 const loops=[5,5];
-for(const target of [20,20,5,5])loops.push(loopCount(loops.at(-1),target));
+for(const target of [20,20,5,5])loops.push(loopCount(loops[loops.length-1],target));
 function recommendationStep(i,p,compact=false){
  const initial=loops[Math.max(0,i-1)],after=loops[i],target=i>=1&&i<=3?20:5;
  const n=Math.round(mix(initial,after,seg(p,.55,.83)));

@@ -224,7 +224,7 @@ function phraseRules(row){
 let contextIterator=null;
 function constructSlice(budget=Infinity){
  if(contextIndex)return;
- contextIterator??=constructContext();
+ if(contextIterator==null)contextIterator=constructContext();
  let limit=performance.now()+budget;
  do{
    for(let i=0;i<5;i++)if(contextIterator.next().done){contextIterator=null;return}
