@@ -29,6 +29,7 @@ jobs:
           MS_TOKEN: ${{ secrets.MODELSCOPE_TOKEN }}
         run: |
           set -euo pipefail
+          trap 'rm -rf /tmp/ms_studio' EXIT
           if [ -z "${MS_TOKEN}" ]; then
             echo "MODELSCOPE_TOKEN secret is not set" >&2
             exit 1
@@ -40,9 +41,14 @@ jobs:
               https://www.modelscope.cn/studios/PXbuilder/ai-literacy-hub.git /tmp/ms_studio
 
           cd /tmp/ms_studio
-          git -c http.version=HTTP/1.1 \
-              -c "http.extraHeader=Authorization: Basic ${AUTH}" \
-              checkout HEAD -- .gitattributes
+          git config --local http.version HTTP/1.1
+          git config --local http.postBuffer 524288000
+          git config --local core.autocrlf false
+          git config --local http.extraHeader "Authorization: Basic ${AUTH}"
+          git config --local user.name "PeassiDog"
+          git config --local user.email "peassidog@users.noreply.github.com"
+
+          git checkout HEAD -- .gitattributes
 
           cp "${GITHUB_WORKSPACE}/index.html" ./index.html
           cp "${GITHUB_WORKSPACE}/LICENSE" ./LICENSE
@@ -69,16 +75,10 @@ jobs:
             cat "${GITHUB_WORKSPACE}/README.md"
           } > ./README.md
 
-          git config user.name "PeassiDog"
-          git config user.email "peassidog@users.noreply.github.com"
-          git config http.version HTTP/1.1
-          git config http.postBuffer 524288000
           git add -A
           if git diff --cached --quiet; then
             echo "ModelScope Studio is already up to date."
           else
             git commit -m "Auto-sync from GitHub (${GITHUB_SHA::7})"
-            git -c http.version=HTTP/1.1 \
-                -c "http.extraHeader=Authorization: Basic ${AUTH}" \
-                push origin HEAD
+            git push origin HEAD
           fi
