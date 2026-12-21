@@ -39,9 +39,11 @@ function chapterBands(){
      const mark=chapterColor(slot);
      const dimCounts=dimNames.map(dn=>[dn,nodes.filter(n=>K[n.a.cell].dimension_name===dn).length]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
      const dimension=dimCounts.length===1?dimCounts[0][0]:dimCounts.slice(0,2).map(x=>x[0]).join('·')+(dimCounts.length>2?'等':'');
+     const readCount=typeof visitedArticles!=='undefined'?nodes.filter(n=>visitedArticles.has(n.id)).length:0;
+     const progTag=readCount>0?'<span class="chapProg">已看 '+readCount+'/'+nodes.length+'</span>':'';
      const title='<i class="chapterNo">'+shortIndex(slot+1)+'</i><span class="chapterName"><b>'+esc(label)+'</b>'+
        '<span class="chapterSummary">'+esc(guide)+'</span>'+
-       '<small><i></i>'+esc(dimension)+'<span>·</span>'+nodes.length+' 篇</small></span>'+icon('go',16);
+       '<small><i></i>'+esc(dimension)+'<span>·</span>'+nodes.length+' 篇'+progTag+'</small></span>'+icon('go',16);
      return btn('mapSection:'+slot,title,'sectionPoint','','data-group="'+slot+'" style="'+mapInk(mark)+
        '" aria-description="'+esc(guide)+'" aria-expanded="false"')
    }).join('');
@@ -70,6 +72,7 @@ function renderSplitReader(o){
  const id=c.selectedId,a=id&&U[id];
  if(!a)return '';
  article=a;glossary=null;section=a.section;
+ if(typeof trackVisit==='function')trackVisit(a,null);
  const group=chapterPoints[c.slot];
  const idx=group.nodes.findIndex(n=>n.id===a.id)+1;
  const st=K[a.cell].stage;
@@ -81,6 +84,7 @@ function renderSplitReader(o){
    btn('toggleMobileMap',icon('atom',15)+'<span>'+(c.mobileMap?'收起地图':'本章地图')+'</span>','mobileMapBtn')+
    '<span class="lensMeta" style="'+mapInk(dimensionColor(a))+'"><i></i>第 '+(c.slot+1)+' 章<span class="lensChapName"> · '+esc(group.label)+'</span> · '+idx+'/'+group.nodes.length+' · <em>'+esc(st)+'</em></span></div>'+
    '<div class="lensTopBtns">'+
+   ib('copyLink','copy','复制本页链接','lensStar',17)+
    ib('lensStar:'+a.id,'mark',starred?'移出收藏':'收藏本篇','lensStar'+(starred?' starred':''),18,starred)+
    btn('toggleFullReader',icon(c.full?'back':'expand',15)+'<span>'+fullLabel+'</span>','lensFold fullReadToggle',fullLabel)+
    '</div></div>';
@@ -116,9 +120,10 @@ function syncClusterHighlight(o){
        sub.textContent=prefix+rel[4];
        sub.dataset.state=rel[1]
      }else{
-       sub.textContent=el.dataset.media==='film'?'含原理动图':el.dataset.media==='static'?'高清精绘图':'矢量图解';
+       sub.textContent='';
        sub.dataset.state='idle'
      }
+     if(typeof visitedArticles!=='undefined')el.classList.toggle('isVisited',visitedArticles.has(id));
    }
    if(rel){
      el.title=rel[2]
@@ -189,8 +194,8 @@ function drawClusterEdges(o=orbitView){
 
  let pathsHtml='';
  const darkTheme=document.documentElement.dataset.theme==='night';
- const seqColor=darkTheme?'#60A5FA':'#1D56D8';
- const relColor=darkTheme?'#FBBF24':'#D97706';
+ const seqColor=darkTheme?'#6EA8FE':'#1D56D8';
+ const relColor=darkTheme?'#F8B858':'#B45309';
  pairs.sort((a,b)=>Number(a.active)-Number(b.active)||a.span-b.span);
  let gutterLane=0;
  pairs.forEach(e=>{
@@ -274,11 +279,12 @@ function buildChapterStageHTML(o){
    const isFilm=gm?gm.mode==='animated':!!t.animation;
    const mediaKind=isFilm?'film':(gm?'static':'plate');
    const mediaTag=isFilm?'<em class="nodeMediaTag" data-media="film">'+icon('play',9,true)+'动图</em>':'';
+   const visited=typeof visitedArticles!=='undefined'&&visitedArticles.has(t.id);
    return btn('chapterNode:'+t.id,
      '<span class="nodeMainRow"><span class="nodeSerial">'+shortIndex(i+1)+'</span><b class="nodeTitle">'+esc(t.title)+'</b>'+
      '<span class="nodeMetaTags">'+mediaTag+'<span class="nodeStagePill" data-stage="'+esc(st)+'">'+esc(st)+'</span></span></span>'+
-     '<span class="nodeSubRow" data-state="idle">'+(isFilm?'含原理动图':(gm?'高清精绘图':'矢量图解'))+'</span>',
-     'clusterNode','','data-node="'+esc(t.id)+'" data-media="'+mediaKind+'" style="'+mapInk(dimensionColor(t))+'" aria-pressed="'+(c.selectedId===t.id)+'"')
+     '<span class="nodeSubRow" data-state="idle"></span>',
+     'clusterNode'+(visited?' isVisited':''),'','data-node="'+esc(t.id)+'" data-media="'+mediaKind+'" style="'+mapInk(dimensionColor(t))+'" aria-pressed="'+(c.selectedId===t.id)+'"')
  }).join('');
 
  const hasConcept=!!(c.selectedId&&U[c.selectedId]);

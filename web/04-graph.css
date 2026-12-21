@@ -12,14 +12,22 @@
 .mapViewport button {touch-action:none}
 
 /* Lightweight top intro strip for the 10-chapter panorama */
-.startGuide {position:relative;z-index:3;flex:none;width:min(1060px,calc(100% - 40px));margin:10px auto 0;padding:10px 40px 10px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;text-align:left;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--raised) 88%,transparent);backdrop-filter:blur(12px);box-shadow:0 2px 10px rgba(15,23,42,.035)}
+.startGuide {position:relative;z-index:3;flex:none;width:min(1060px,calc(100% - 40px));margin:10px auto 0;padding:10px 42px 10px 18px;display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:left;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--raised) 92%,transparent);backdrop-filter:blur(12px);box-shadow:0 2px 10px rgba(15,23,42,.035)}
+.guideMainRow {display:flex;align-items:center;justify-content:space-between;gap:16px}
+.homeQuickRow {display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding-top:8px;border-top:1px dashed var(--line)}
+.quickRowLabel {font-size:12px;font-weight:680;color:var(--muted);letter-spacing:.03em;margin-right:2px}
+.quickPill {min-height:30px;padding:2px 11px;border-radius:999px;font-size:12.5px;font-weight:620;border:1px solid var(--line);background:var(--panel);color:var(--reading);white-space:nowrap}
+.quickPill.isAmber {background:var(--value-bg);border-color:var(--value-border);color:var(--value)}
+.quickPill.isBlue {background:var(--knowledge-bg);border-color:var(--knowledge-border);color:var(--knowledge)}
+.quickPill.isTeal {background:var(--skill-bg);border-color:var(--skill-border);color:var(--skill)}
+.quickPill.isPurple {background:var(--thinking-bg);border-color:var(--thinking-border);color:var(--thinking)}
 .guideCopy {min-width:0;flex:1}
 .startGuide h1 {font-size:clamp(16px,1.25vw,19px);letter-spacing:-.015em;font-weight:710;line-height:1.3}
 .startGuide p {margin:3px 0 0;color:var(--soft);font-size:clamp(12.5px,0.88vw,13.5px);line-height:1.5}
 .guideActions {display:flex;align-items:center;flex:none;gap:8px}
 .guideActions button {min-height:36px;border:1px solid var(--rim);background:var(--raised);color:var(--reading);padding-inline:14px;border-radius:999px;gap:6px;font-size:13.5px;font-weight:610;white-space:nowrap}
 .guideActions .startRead,.discover .readFocus {color:var(--on-button);border-color:var(--button);background-color:var(--button)}
-.guideClose {position:absolute;top:50%;right:6px;transform:translateY(-50%);width:32px;height:32px;min-width:32px;min-height:32px}
+.guideClose {position:absolute;top:10px;right:8px;width:32px;height:32px;min-width:32px;min-height:32px}
 
 /* Structured 3-stage knowledge roadmap with clear hierarchy and information scent */
 .globeRegions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,2.4vw,38px);padding:12px clamp(20px,3.2vw,60px) 18px;align-items:stretch}
@@ -32,8 +40,9 @@
 .sectionPoint[aria-current] .chapterNo {color:var(--ground);background:color-mix(in srgb,var(--tone) 88%,var(--ink));border-color:transparent}
 .chapterName {display:grid;gap:2px;color:var(--ink);min-width:0}
 .chapterName b {font-size:clamp(15px,1.08vw,17px);font-weight:680;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chapterSummary {font-size:12px;line-height:1.42;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:460}
-.chapterName small {display:flex;align-items:center;gap:6px;color:var(--muted);font-weight:540;font-size:11.8px;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:1px}
+.chapterSummary {font-size:12px;line-height:1.44;color:var(--soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:460}
+.chapterName small {display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:var(--muted);font-weight:540;font-size:11.8px;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:2px}
+.chapProg {display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:650;background:var(--skill-bg);color:var(--skill);margin-left:2px}
 .chapterName small i,.adjacentTopic i {flex:none;width:6px;height:6px;display:inline-block;border-radius:50%;background:var(--tone)}
 .sectionPoint>.ico {color:var(--muted)}
 .sectionPoint[aria-expanded=true] {background:var(--tint);border-color:var(--tone)}
@@ -167,7 +176,8 @@
 .clusterSvg {z-index:0;overflow:visible}
 .clusterVerbs {z-index:2;width:100%;height:100%}
 .clusterGrid {position:relative;z-index:1;width:100%;display:flex;flex-direction:column;gap:6px}
-.clusterNode {position:relative;width:100%;height:50px;min-height:50px;max-height:50px;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:2px;padding:5px 9px;border-radius:10px;text-align:left;background:transparent;border:1px solid transparent;box-shadow:none;transition:background-color var(--dur-tap) ease,border-color var(--dur-tap) ease}
+.clusterNode {position:relative;width:100%;min-height:40px;height:auto;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:2px;padding:7px 9px;border-radius:10px;text-align:left;background:transparent;border:1px solid transparent;box-shadow:none;transition:background-color var(--dur-tap) ease,border-color var(--dur-tap) ease}
+.clusterNode.isVisited .nodeSerial {color:var(--skill)}
 .clusterNode.isNeighbor {border-color:color-mix(in srgb,var(--tone) 26%,var(--line));background:color-mix(in srgb,var(--raised) 56%,transparent)}
 .clusterNode.isSelected {border-color:color-mix(in srgb,var(--tone) 48%,var(--line));background:var(--raised);box-shadow:0 1px 6px rgba(15,23,42,.05),inset 3px 0 0 var(--tone)}
 .clusterNode:active:not(:disabled) {transform:none}
@@ -177,23 +187,22 @@
 .clusterNode.isSelected .nodeTitle {color:var(--action);font-weight:700}
 .nodeMetaTags {display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:auto}
 .nodeStagePill {font-size:10.5px;font-weight:620;padding:1px 5px;border-radius:5px;background:color-mix(in srgb,var(--ground) 70%,var(--line));color:var(--soft);white-space:nowrap}
-.nodeStagePill[data-stage=小学] {color:#087A6A;background:rgba(8,122,106,.09)}
-.nodeStagePill[data-stage=初中] {color:#1A5CE0;background:rgba(26,92,224,.09)}
-.nodeStagePill[data-stage=高中] {color:#6345C9;background:rgba(99,69,201,.09)}
+.nodeStagePill[data-stage=小学] {color:var(--skill);background:var(--skill-bg)}
+.nodeStagePill[data-stage=初中] {color:var(--knowledge);background:var(--knowledge-bg)}
+.nodeStagePill[data-stage=高中] {color:var(--thinking);background:var(--thinking-bg)}
 .nodeMediaTag {font-style:normal;display:inline-flex;align-items:center;gap:2px;font-size:10.5px;font-weight:620;padding:1px 5px;border-radius:5px;color:var(--action);background:var(--select);white-space:nowrap}
 .nodeSubRow {display:block;height:18px;line-height:18px;margin-left:22px;font-size:11.5px;font-weight:520;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nodeSubRow:empty {display:none}
 .nodeSubRow[data-state=current] {color:var(--action);font-weight:620}
-.nodeSubRow[data-state=before],.nodeSubRow[data-state=next] {color:#1D56D8;font-weight:650}
+.nodeSubRow[data-state=before],.nodeSubRow[data-state=next] {color:var(--knowledge);font-weight:650}
 .nodeSubRow[data-state=related] {color:#B45309;font-weight:650}
-:root[data-theme=night] .nodeSubRow[data-state=before],:root[data-theme=night] .nodeSubRow[data-state=next] {color:#60A5FA}
-:root[data-theme=night] .nodeSubRow[data-state=related] {color:#FBBF24}
+:root[data-theme=night] .nodeSubRow[data-state=related] {color:#F8B858}
 .clusterLegend {flex:none;display:flex;align-items:center;justify-content:center;gap:14px;margin:0;padding:8px 10px;border-top:1px solid var(--line);background:var(--bg-rail);font-size:12px;font-weight:600;color:var(--ink)}
 .clusterLegend span {display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .legendLine {width:26px;height:12px;display:inline-block;flex:none}
-.legendLine.seq {color:#1D56D8}
-.legendLine.rel {color:#D97706}
-:root[data-theme=night] .legendLine.seq {color:#60A5FA}
-:root[data-theme=night] .legendLine.rel {color:#FBBF24}
+.legendLine.seq {color:var(--knowledge)}
+.legendLine.rel {color:#B45309}
+:root[data-theme=night] .legendLine.rel {color:#F8B858}
 
 /* Pure centered reading paper */
 .conceptLens {display:flex;flex-direction:column;min-width:0;min-height:0;border-left:0;background:var(--raised);overflow:hidden}
@@ -225,7 +234,7 @@
 .lensCinemaHead>span {display:flex;align-items:center;gap:7px;font-size:13px;color:#E2E8F0;min-width:0}
 .lensCinemaHead b {font-weight:660;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lensCinemaHead small {color:#94A3B8;font-size:11.5px;white-space:nowrap}
-.lensPlayBtn {min-height:34px;padding:0 12px;border-radius:999px;gap:6px;font-size:12.5px;font-weight:660;background:#2563EB;color:#FFFFFF;border:1px solid #3B82F6;white-space:nowrap}
+.lensPlayBtn {min-height:34px;padding:0 12px;border-radius:999px;gap:6px;font-size:12.5px;font-weight:660;background:var(--button);color:var(--on-button);border:1px solid var(--button);white-space:nowrap}
 .lensVoiceBar {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:7px 12px;background:rgba(19,35,64,.72);border-bottom:1px solid rgba(148,163,184,.14)}
 .lensVoiceTag {font-size:12px;color:#CBD5E1;font-weight:580}
 .lensMiniBtn {min-height:32px;padding:0 10px;border-radius:999px;gap:5px;font-size:12px;font-weight:600;background:rgba(30,52,90,.9);color:#E2E8F0;border:1px solid rgba(122,184,255,.32)}

@@ -59,7 +59,7 @@ function writingTile(sample,x,y,r,phase=1,base=true){
 }
 /* 监督学习：果园熟芒果 vs 青芒果分拣纠偏动画（彻底告别像素 2 和 3） */
 function mangoIcon(cx,cy,r,ripe,glow=0){
- const c1=ripe?'#FBBF24':'#34D399',c2=ripe?'#F59E0B':'#059669',hi=ripe?'#FEF08A':'#A7F3D0';
+ const c1=ripe?'#FBBF24':'#34D399',c2=ripe?'#F59E0B':'#087A6A',hi=ripe?'#FEF08A':'#A7F3D0';
  let g='';
  if(glow>0)g+=circ(cx,cy,r*1.55,c1,.16*glow);
  // Smooth organic mango silhouette + leaf + highlight

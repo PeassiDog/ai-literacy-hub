@@ -487,7 +487,7 @@ wordPlot('remix',({q,p,W,mid,head,key,units,beam,label,rule,url})=>{
  let art=head('保留树叶原轮廓 · 改变秋季渐变配色');
  const r=q?49:73,first=q?99:233,y=q?164:177,last=W-first;
  const drawLeaf=(cx,cy,fill,stroke)=>put(shape('M-26 24C-38 2-24-30 28-32C30 4 10 34-26 24Z',fill,stroke,3.2,.85)+path('M-34 34L14-14',stroke,2.8),cx,cy,q?1.08:1.52);
- art+=box(first-r-16,y-r-16,2*r+32,2*r+32,p.bright,12,p.line,1.45)+drawLeaf(first,y,'#10b981','#047857');
+ art+=box(first-r-16,y-r-16,2*r+32,2*r+32,p.bright,12,p.line,1.45)+drawLeaf(first,y,'#10b981','#087A6A');
  art+=box(last-r-16,y-r-16,2*r+32,2*r+32,p.bright,12,p.line,1.45)+drawLeaf(last,y,'#f59e0b','#b45309');
  art+=beam(first+r+28,y,last-r-28,y,p.c);
  art+=label(first,302,'输入原图（翠绿）',q?18:22,p.ink,570)+label(last,302,'结果示意（秋金）',q?18:22,p.ink,570);

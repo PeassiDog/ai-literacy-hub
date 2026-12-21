@@ -1,11 +1,11 @@
 /* Original animated plates. All state is calculated from the selected time. */
 const stagePalettes={
- day:{stage:'#F6F9FE',base:'#FFFFFF',card:'#FFFFFF',grid:'#D3DFEE',ink:'#0F172A',sub:'#475569',
-   blue:'#1A5CE0',cyan:'#006589',green:'#087363',amber:'#914806',purple:'#6345C9',red:'#B62936',
-   tint:'#E5EEFC',good:'#E1F5EC',bad:'#FDE6E2',track:'#DCE6F4',edge:'#91A9C7',gold:'#B8620A'},
- night:{stage:'#0C1527',base:'#13223B',card:'#13223B',grid:'#2B4266',ink:'#F8FAFC',sub:'#CBD5E1',
-   blue:'#82BDFF',cyan:'#64DEFF',green:'#42DFC4',amber:'#F8B858',purple:'#BDADFF',red:'#FF9D96',
-   tint:'#173154',good:'#123837',bad:'#482531',track:'#2B4266',edge:'#52759D',gold:'#F8B858'},
+ day:{stage:'#F8FAFC',base:'#FFFFFF',card:'#FFFFFF',grid:'#E2E8F0',ink:'#0F172A',sub:'#475569',
+   blue:'#1D56D8',cyan:'#087A6A',green:'#087A6A',amber:'#B45309',purple:'#6345C9',red:'#C82333',
+   tint:'#EFF6FF',good:'#ECFBF7',bad:'#FEF2F2',track:'#E2E8F0',edge:'#94A3B8',gold:'#B45309'},
+ night:{stage:'#0C1527',base:'#111B30',card:'#111B30',grid:'#1D2B44',ink:'#F1F5F9',sub:'#94A3B8',
+   blue:'#6EA8FE',cyan:'#42DFC4',green:'#42DFC4',amber:'#F8B858',purple:'#B09CFF',red:'#FB7185',
+   tint:'#10223F',good:'#0C2826',bad:'#2C1219',track:'#1E2D47',edge:'#334155',gold:'#F8B858'},
  cinema:{stage:'#0A1324',base:'#12213B',card:'#132340',grid:'#273E63',ink:'#F8FAFC',sub:'#C2D1E8',
    blue:'#7AB8FF',cyan:'#5CE1E6',green:'#3EE0B8',amber:'#FFB84D',purple:'#BDA8FF',red:'#FF9690',
    tint:'#173158',good:'#113B39',bad:'#492331',track:'#223759',edge:'#5679A4',gold:'#FFB84D'}

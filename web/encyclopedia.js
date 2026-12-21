@@ -7,6 +7,8 @@ function recall(k,fallback){
    if(k==='tone')return ['auto','day','night'].includes(value)?value:fallback;
    if(k==='current')return typeof value==='string'&&U[value]?value:fallback;
    if(k==='stars')return Array.isArray(value)?value.filter(t=>typeof t==='string'&&(U[t]||W[t])):fallback;
+   if(k==='visited')return Array.isArray(value)?value.filter(t=>typeof t==='string'&&U[t]):fallback;
+   if(k==='recent')return Array.isArray(value)?value.filter(x=>x&&typeof x==='object'&&(x.t==='a'&&U[x.id]||x.t==='w'&&W[x.id])).slice(0,6):fallback;
    if(!value||typeof value!=='object'||Array.isArray(value))return fallback;
    if(k==='place'){
      if(value.version!==4||!U[value.key]||!['read','explore','films','atlas','stars','docs','dict'].includes(value.page))return fallback;
@@ -39,16 +41,37 @@ const mark='<svg class="logo" aria-hidden="true" width="30" height="30" viewBox=
 const urlKey=()=>{try{return decodeURIComponent(location.hash.substring(1))}catch{return ''}};
 const resolve=k=>U[k]||U[W[k]?.unit]||U[names[k]?.unit];
 let article=resolve(urlKey())||resolve(recall('current',''))||articles[0],page='read';
-let glossary=W[urlKey()]||names[urlKey()]||null,section=article.section,railTab='index',saved=new Set(recall('stars',[]).filter(k=>U[k]||W[k])),browseHistory=[],bookIndex=0,filterStage='',activeFilmId='',filmModeFilter='all',filmGroupFilter='all';
+let glossary=W[urlKey()]||names[urlKey()]||null,section=article.section,railTab='index',saved=new Set(recall('stars',[]).filter(k=>U[k]||W[k])),browseHistory=[],bookIndex=0,filterStage='',activeFilmId='',filmModeFilter='all',filmGroupFilter='all',labSubFilter='all',dictQuery='',dictFilter='all';
+let visitedArticles=new Set(recall('visited',[])),recentVisits=recall('recent',[]);
+function trackVisit(a,w){
+ if(a&&U[a.id]){visitedArticles.add(a.id);remember('visited',[...visitedArticles])}
+ const entry=w&&W[w.id]?{t:'w',id:w.id}:(a&&U[a.id]?{t:'a',id:a.id}:null);
+ if(!entry)return;
+ recentVisits=[entry,...recentVisits.filter(x=>!(x.t===entry.t&&x.id===entry.id))].slice(0,6);
+ remember('recent',recentVisits)
+}
+function copyCurrentLink(){
+ const url=location.href;
+ const ok=()=>toast('已复制当前页面链接');
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+   navigator.clipboard.writeText(url).then(ok,()=>{fallbackCopy(url);ok()});
+ }else{fallbackCopy(url);ok()}
+}
+function fallbackCopy(txt){
+ try{
+   const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;opacity:0;pointer-events:none';
+   document.body.append(ta);ta.select();document.execCommand('copy');ta.remove()
+ }catch{}
+}
 let revealLetter='',cursor=-1,found=[];
 const savedDepth=history.state?.entry?.version===4&&!history.state.layer?history.state.depth:0;
 let historyCursor=Number.isInteger(savedDepth)&&savedDepth>0&&savedDepth<history.length?savedDepth:0;
 const pop=$('#popup'),area=$('#reading'),rail=$('#rail');
-const navItems=[['explore','知识图谱','图谱','atom'],['films','原理动画','动画','film'],['atlas','素养框架','框架','grid'],['dict','词典','词典','book'],['docs','国家文件','文件','full']];
+const navItems=[['explore','知识图谱','图谱','atom'],['films','图解与实验','图解','film'],['atlas','素养框架','框架','grid'],['dict','词典','词典','book'],['docs','国家文件','文件','full']];
 function header(){
  const tabs=navItems.map(([route,label,short])=>btn(route,'<span class="wideName">'+label+'</span><span class="shortName">'+short+'</span>','topLink',label)).join('');
  $('#mast').innerHTML='<div class="identity">'+ib('toggleRail','menu','打开或收起目录','hamb')+btn('start',mark+'<strong>AI 素养图谱</strong>','brand','返回十章总地图')+'</div>'+
- '<div class="find">'+icon('search',17)+'<input aria-label="搜索知识点或词条" autocomplete="off" placeholder="搜索概念、白话问题或拼音（按 / 直达）" type="text" role="combobox" aria-expanded="false" aria-controls="matches">'+ib('clearQ','close','清空搜索','clearQ',16)+'<div hidden id="matches" role="listbox"></div></div>'+
+ '<div class="find">'+icon('search',17)+'<input aria-label="搜索知识点或词条" autocomplete="off" placeholder="搜中英文（如 Token / Harness）或白话提问（/）" type="text" role="combobox" aria-expanded="false" aria-controls="matches">'+ib('clearQ','close','清空搜索','clearQ',16)+'<div hidden id="matches" role="listbox"></div></div>'+
  '<nav><i class="navSlide" aria-hidden="true"></i>'+tabs+'</nav><div class="tools">'+ib('stars','collection','收藏夹','favorites',19)+appearance()+'</div>'
 }
 function updateHeader(){
@@ -69,7 +92,7 @@ function updateHeader(){
    if(on)$('#mast nav').style.setProperty('--active',i)
  });
  $('.favorites').setAttribute('aria-pressed',String(page==='stars'));
- const title=page==='read'?(glossary?.name||article.title):({explore:orbitView?.chapter?article.title+' · '+article.section:'十章总地图 · 知识图谱',atlas:'素养框架',films:'原理动画',stars:'收藏夹',docs:'国家文件',dict:'词典'})[page];
+ const title=page==='read'?(glossary?.name||article.title):({explore:orbitView?.chapter?article.title+' · '+article.section:'十章总地图 · 知识图谱',atlas:'素养框架',films:'图解与实验',stars:'收藏夹',docs:'国家文件',dict:'词典'})[page];
  document.title=title+' · AI 素养图谱';
 }
 function contents(reset=false){
@@ -123,9 +146,10 @@ function trailTop(){
  const meta=(glossary?'词典词条 · 归属':'')+'第 '+ordinal+' 章 '+article.section+(glossary?'':' · '+(group.indexOf(article)+1)+'/'+group.length);
  const leftMeta='<span class="lensMeta" style="'+mapInk(dimensionColor(article))+'" title="'+esc(meta)+'"><i></i><span>'+esc(meta)+'</span></span>';
  return '<div class="readerTop"><div class="lensMetaRow">'+
-   (hasBack?btn('return',icon('back',15)+'<span>返回</span>','returnPill','返回上一处'):btn('dict',icon('back',15)+'<span>词典</span>','returnPill','返回词典'))+
+   (hasBack?btn('return',icon('back',15)+'<span>返回</span>','returnPill','返回上一处'):(glossary?btn('dict',icon('back',15)+'<span>词典</span>','returnPill','返回词典'):btn('explore',icon('back',15)+'<span>图谱</span>','returnPill','返回十章总地图')))+
    leftMeta+'</div><div class="topActions">'+
    btn('openInAtlas:'+article.id,icon('atom',15)+'<span>在图谱中看</span>','returnPill atlasJumpPill','打开所属章节的左图右文知识地图')+
+   ib('copyLink','copy','复制本页链接','copyBtn',18)+
    ib('star','mark',saved.has(starKey())?'移出收藏':glossary?'收藏词条':'收藏本篇',saved.has(starKey())?'starred':'',19,saved.has(starKey()))+'</div></div>'
 }
 const softSplit={};
@@ -227,6 +251,7 @@ function read(key,w,save=true){
  const change=a!==article||page!=='read'||(glossary?.id||'')!==(w?.id||'');
  if(save&&change)push();
  const dir=a.order>=article.order?1:-1;article=a;glossary=w||null;section=a.section;page='read';railTab='index';
+ trackVisit(article,glossary);
  remember('current',article.id);show();if(save&&change){changePage(dir);saveRoute()}
 }
 function restore(l,backwards=true){
@@ -262,6 +287,11 @@ function back(){
  backFallback()
 }
 function filmRoute(field){
+ if(field&&field.startsWith('lab:')){
+   const lid=field.slice(4);
+   if((typeof experiments!=='undefined'&&experiments.has(lid))||(typeof hasTrialFigure==='function'&&W[lid]&&hasTrialFigure(W[lid])))return field;
+   return ''
+ }
  const m=DATA.media?.gallery?.find(x=>x.code===field||x.targetId===field);
  return m?.code||(!DATA.media?.gallery?.length&&U[field]?.animation?field:'')
 }
@@ -449,6 +479,7 @@ function focusTermInAtlas(wordId){
  revealWord(wordId,opener);
 }
 function openInAtlas(key){
+ endSearch();
  const a=resolve(key);if(!a){toast('这条内容暂时无法打开');return}
  const focusWordId=glossary?.unit===a.id?glossary.id:'';
  const slot=sections.indexOf(a.section);
@@ -509,6 +540,24 @@ function vector(){
 }
 let composing=false;
 const frequent=['人工智能','机器学习','大语言模型','提示词','模型幻觉','生成工具的使用边界'];
+const cmdHotEn=[
+ ['ai_d2_i03_h_006','词元 · Token'],['ai_new_122','驾驭框架 · Harness'],['ai_new_123','蜂群 · Swarm'],
+ ['ai_d3_i06_j_006','智能体 · Agent'],['ai_d2_i03_h_015','检索增强 · RAG'],['ai_ext_100','上下文协议 · MCP'],
+ ['ai_new_146','GRPO'],['ai_new_148','3DGS'],['ai_new_145','Sim2Real'],['ai_d2_i03_h_016','幻觉 · Hallucination']
+];
+const cmdAsks=['大模型和智能体有什么区别','预训练和微调的区别','AI 为什么会胡说','准确率精确率召回率区别'];
+function searchMediaPill(r){
+ if(r.word&&W[r.id]){
+   const w=W[r.id];
+   if(typeof hasTrialFigure==='function'&&hasTrialFigure(w))return '<em class="srBadge isLab">互动</em>';
+   const gm=mediaFor(null,w);
+   if(gm)return gm.mode==='animated'?'<em class="srBadge isAnim">动图</em>':'<em class="srBadge isStatic">静图</em>';
+ }else if(!r.word&&r.unit&&U[r.unit]){
+   const gm=mediaFor(U[r.unit],null);
+   if(gm)return gm.mode==='animated'?'<em class="srBadge isAnim">动图</em>':'<em class="srBadge isStatic">静图</em>';
+ }
+ return ''
+}
 function startSearch(){
  const input=$('.find input');
  const q=input.value;const opening=$('#matches').hidden;
@@ -518,17 +567,27 @@ function startSearch(){
  if(orbitView&&innerWidth<1080)orbitView.host.inert=true;
  $('#matches').dataset.query=q;$('#matches').hidden=false;input.setAttribute('aria-expanded','true');$('.find').classList.toggle('typed',!!q);
  found=q.trim()?lookupAll(q):frequent.map(k=>{
-   const w=names[k];if(w)return {...w,word:true};
-   const a=articles.find(a=>a.title===k);return {unit:a.id,name:k,d:a.definition}
+   const w=names[k];if(w)return {...w,word:true,en:enTag(w)};
+   const a=articles.find(a=>a.title===k);return {unit:a.id,id:a.id,name:k,en:enTag(a),d:a.definition}
  });
  cursor=-1;input.removeAttribute('aria-activedescendant');
- const query=norm(q),focusText=s=>{
-   const i=s.toLowerCase().indexOf(q.toLowerCase().trim());if(i<0||!q.trim())return esc(s);
-   return esc(s.slice(0,i))+'<mark>'+esc(s.slice(i,i+q.trim().length))+'</mark>'+esc(s.slice(i+q.trim().length))
+ const query=norm(q),rawTrim=q.trim();
+ const focusText=s=>{
+   if(!s)return '';
+   const low=String(s).toLowerCase(),ql=rawTrim.toLowerCase();
+   const i=ql?low.indexOf(ql):-1;
+   if(i<0)return esc(s);
+   return esc(s.slice(0,i))+'<mark>'+esc(s.slice(i,i+ql.length))+'</mark>'+esc(s.slice(i+ql.length))
  };
  const rowHtml=(r,i)=>{
-  const why=r.badge||r.kind||(r.correction?'近似匹配':!query?'':r.s===query?(r.word?'查词义':'知识点'):r.keys?.includes(query)?'别名或问法':r.p?.includes(query)?'拼音或繁体':r.word?'查词义':'知识点');
-  return btn('choose:'+i,'<span><strong>'+focusText(r.name)+'</strong>'+(why?'<small>'+why+'</small>':'')+'</span><span>'+esc(r.d)+'</span>','result','','role="option" id="sr'+i+'"')
+  const en=r.en||enTag(r.word&&W[r.id]?W[r.id]:(!r.word&&U[r.unit]?U[r.unit]:null));
+  const enHtml=en?'<span class="enBadge">'+focusText(en)+'</span>':'';
+  const aliasNote=r.matchedAlias?'别名: '+r.matchedAlias:'';
+  const enMatched=en&&rawTrim&&en.toLowerCase().includes(rawTrim.toLowerCase());
+  const why=r.badge||r.kind||(r.correction?'近似匹配':!query?'':aliasNote||(r.s===query||enMatched?(r.word?'词条':'主题'):r.keys?.includes(query)?'别名匹配':r.p?.includes(query)?'拼音匹配':r.word?'词条':'主题'));
+  const mPill=searchMediaPill(r);
+  const snippet=r.word&&W[r.id]?plainHoverText(W[r.id]):r.d;
+  return btn('choose:'+i,'<span class="srTitleRow"><strong>'+focusText(r.name)+'</strong>'+enHtml+mPill+(why?'<small>'+esc(why)+'</small>':'')+'</span><span>'+esc(snippet)+'</span>','result','','role="option" id="sr'+i+'"')
  };
  const total=found.length;
  const nextBatch=(from)=>btn('moreResults:'+from,'再显示 '+Math.min(12,total-from)+' 条（还剩 '+(total-from)+' 条）'+icon('down',14),'plain moreResults');
@@ -539,9 +598,19 @@ function startSearch(){
    slot.outerHTML=found.slice(count,end).map((r,j)=>rowHtml(r,j+count)).join('')+(end<total?nextBatch(end):'');
    if(moveFocus){$('#sr'+count)?.focus({preventScroll:true});$('#sr'+count)?.scrollIntoView({block:'nearest'})}
  };
- $('#matches').innerHTML=(!query?'<div class="suggest">零基础高频查阅</div>':found[0]?.comparison?'<div class="compareWords">'+grouped(found[0].comparison)+comparePicture(found[0].comparisonId)+'</div>':'')+found.slice(0,12).map(rowHtml).join('')+
-   (total>12?nextBatch(12):
-    !total?'<p>没有找到与 '+esc(q)+' 直接匹配的词条</p><p>你可以换个日常说法试试，或从以下核心概念开始：</p><div class="alternative">'+frequent.slice(0,5).map(k=>btn('term:'+names[k].id,k,'wordChip')).join('')+'</div>'+btn('dict','打开完整拼音词典'+icon('go',15),'plain'):'');
+ if(!query){
+   const hotHtml='<div class="cmdGroup"><div class="suggest">2026 高频中英热词</div><div class="cmdChips">'+
+     cmdHotEn.filter(([id])=>W[id]).map(([id,lbl])=>btn('term:'+id,esc(lbl),'cmdChip')).join('')+'</div></div>';
+   const askHtml='<div class="cmdGroup"><div class="suggest">白话提问与概念对比</div><div class="cmdChips">'+
+     cmdAsks.map(pq=>btn('cmdQuery:'+esc(pq),esc(pq),'cmdChip isAsk')).join('')+'</div></div>';
+   const recItems=recentVisits.slice(0,5).map(x=>x.t==='w'&&W[x.id]?btn('term:'+x.id,esc(W[x.id].name),'cmdChip isRec'):(x.t==='a'&&U[x.id]?btn('openInAtlas:'+x.id,esc(U[x.id].title),'cmdChip isRec'):'')).filter(Boolean);
+   const recHtml=recItems.length?'<div class="cmdGroup"><div class="suggest">最近看过</div><div class="cmdChips">'+recItems.join('')+'</div></div>':'';
+   $('#matches').innerHTML=hotHtml+askHtml+recHtml+'<div class="suggest">零基础核心入门</div>'+found.slice(0,6).map(rowHtml).join('');
+ }else{
+   $('#matches').innerHTML=(found[0]?.comparison?'<div class="compareWords">'+grouped(found[0].comparison)+comparePicture(found[0].comparisonId)+'</div>':'')+found.slice(0,12).map(rowHtml).join('')+
+    (total>12?nextBatch(12):
+     !total?'<div class="zeroState"><p>没有找到与「'+esc(q)+'」直接匹配的词条</p><p class="zeroTip">可试试英文原词（如 Token、Harness、RAG）、去掉修饰词，或直接点选下方热词：</p><div class="alternative">'+cmdHotEn.slice(0,6).filter(([id])=>W[id]).map(([id,lbl])=>btn('term:'+id,esc(lbl),'cmdChip')).join('')+'</div>'+btn('dict','打开完整词典（支持中英筛选）'+icon('go',15),'plain')+'</div>':'');
+ }
  if(opening)arrive($('#matches'),-4);
 }
 function endSearch(){
@@ -657,6 +726,32 @@ function act(value,b){
   }
   case 'filmGroup':{
     filmGroupFilter=key||'all';otherPage();area.scrollTop=0;break
+  }
+  case 'labSub':{
+    labSubFilter=key||'all';otherPage();area.scrollTop=0;break
+  }
+  case 'watchLab':{
+    push();page='films';filmModeFilter='interactive';activeFilmId='lab:'+key;
+    if(U[key]){article=U[key];glossary=null;section=article.section}
+    else if(W[key]){glossary=W[key];article=U[glossary.unit];section=article.section}
+    show();changePage(1);saveRoute();break
+  }
+  case 'dictFilter':{
+    dictFilter=key||'all';revealLetter='';otherPage();area.scrollTop=0;break
+  }
+  case 'copyLink':copyCurrentLink();break;
+  case 'cmdQuery':{
+    const qText=value.slice(9);
+    const inp=$('.find input');
+    if(inp){inp.value=qText;$('.find').classList.add('typed');inp.focus();startSearch()}
+    break
+  }
+  case 'quickPath':{
+    if(key==='parents'){openInAtlas('u1p-6');toast('已定位「家长必看」起点：可顺左侧地图连看语音克隆防骗与 AI 陪伴红线')}
+    else if(key==='hot2026'){dictFilter='hot2026';dictQuery='';revealLetter='';if(page==='dict')otherPage();else setPage('dict')}
+    else if(key==='primary'){openGuide('stage0')}
+    else if(key==='labs'){filmModeFilter='interactive';labSubFilter='all';activeFilmId='';if(page==='films')otherPage();else setPage('films')}
+    break
   }
   case 'mediaPlay':mediaPlayToggle(b);break;
   case 'mediaStep':mediaPlayStep(b,i);break;
@@ -791,6 +886,7 @@ function finishScrub(){
 document.addEventListener('pointerup',finishScrub);document.addEventListener('pointercancel',finishScrub);
 document.addEventListener('input',e=>{
  if(e.target?.matches?.('.find input')&&!e.isComposing&&!composing){cancelAnimationFrame(startSearch.ticket);startSearch.ticket=requestAnimationFrame(startSearch)}
+ if(e.target?.matches?.('.dictFilterInput')){dictQuery=e.target.value;if(typeof filterDictLive==='function')filterDictLive();return}
  if(e.target?.matches?.('.labInput')){handleLab(e.target);return}
  if(e.target?.matches?.('.mediaScrub')){mediaScrubInput(e.target);return}
  if(e.target?.matches?.('.seek input')){
@@ -811,7 +907,7 @@ document.addEventListener('keydown',e=>{
    }
    return
  }
- if(k==='/'&&!e.target?.matches?.('input')){e.preventDefault();if(document.body.classList.contains('drawer'))dismissLayer();$('.find input').focus();$('.find input').select();startSearch();return}
+ if(((k==='/'&&!e.target?.matches?.('input'))||((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='k'))){e.preventDefault();if(document.body.classList.contains('drawer'))dismissLayer();$('.find input').focus();$('.find input').select();startSearch();return}
  if(e.target?.matches?.('.find input')){
    if(k==='Escape'){e.preventDefault();endSearch()}
    if(k==='Enter'){e.preventDefault();if($('#matches').dataset.query!==e.target.value||$('#matches').hidden)startSearch();if(found.length){choose(Math.max(cursor,0));if(!$('#mapPanel').open)focusReader()}else $('#matches .plain')?.focus()}
@@ -862,7 +958,7 @@ attachLayerKeys();systemLook();header();
 const fitQueryHint=()=>{
  const field=$('.find input'),width=field.clientWidth;
  if(width<=1)return;
- const hint=width<150?'查词或提问':width<220?'搜概念、问题或拼音':'搜索概念、白话问题或拼音（按 / 直达）';
+ const hint=width<150?'中英文搜词':width<240?'搜 Token / Harness 或提问':'搜中英文（如 Token / Harness）或白话提问（/ 或 Ctrl+K）';
  if(field.placeholder!==hint)field.placeholder=hint
 };
 if(window.ResizeObserver)new ResizeObserver(fitQueryHint).observe($('.find input'));else fitQueryHint();

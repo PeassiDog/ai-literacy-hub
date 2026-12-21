@@ -367,35 +367,164 @@ function dictionaryRail(){
 function title(name){
  return '<div class="innerTop">'+btn('return',icon('back',15)+'返回','plain')+'</div><h1>'+name+'</h1>'
 }
+const HOT_2026_IDS=new Set([
+ 'ai_d2_i03_h_006','ai_d2_i03_h_015','ai_d3_i06_j_006','ai_ext_100','term-x17','term-x18','term-x23','term-x29',
+ 'ai_new_037','ai_new_044','ai_new_047','ai_new_066','ai_new_072','ai_new_074','ai_new_079','ai_new_102','ai_new_103','ai_new_107','ai_new_113',
+ 'ai_new_114','ai_new_115','ai_new_116','ai_new_117','ai_new_118','ai_new_119','ai_new_120','ai_new_121',
+ 'ai_new_122','ai_new_123','ai_new_124','ai_new_125','ai_new_126','ai_new_127','ai_new_128','ai_new_129',
+ 'ai_new_130','ai_new_131','ai_new_132','ai_new_133','ai_new_134','ai_new_135','ai_new_136','ai_new_137',
+ 'ai_new_138','ai_new_139','ai_new_140','ai_new_141','ai_new_142','ai_new_143','ai_new_144','ai_new_145',
+ 'ai_new_146','ai_new_147','ai_new_148','ai_new_149'
+]);
+function wordMediaFlag(w){
+ if(typeof hasTrialFigure==='function'&&hasTrialFigure(w))return 'lab';
+ const gm=mediaFor(null,w);
+ if(gm)return gm.mode==='animated'?'anim':'static';
+ return ''
+}
+function filterDictLive(){
+ const qRaw=String(dictQuery||'').trim().toLowerCase();
+ const qNorm=norm(qRaw);
+ const qStem=typeof enStem==='function'?enStem(qNorm):'';
+ let shown=0;
+ area.querySelectorAll('.dictPart').forEach(sec=>{
+   let secHits=0;
+   sec.querySelectorAll('.dictionaryRow').forEach(row=>{
+     const hay=row.dataset.hay||'';
+     const match=!qRaw||hay.includes(qRaw)||(qNorm&&hay.includes(qNorm))||(qStem&&hay.includes(qStem));
+     row.hidden=!match;
+     if(match){secHits++;shown++}
+   });
+   const letterHidden=!qRaw&&revealLetter&&sec.dataset.initial!==revealLetter;
+   sec.hidden=letterHidden||secHits===0;
+ });
+ const counter=area.querySelector('.dictCountNote');
+ if(counter)counter.textContent='当前显示 '+shown+' 个词条'+(qRaw?'（关键词：'+dictQuery.trim()+'）':'');
+ const emptyEl=area.querySelector('.dictEmptyNote');
+ if(emptyEl)emptyEl.hidden=shown>0;
+ const lettersWrap=area.querySelector('.inlineLetters');
+ if(lettersWrap)lettersWrap.hidden=!!qRaw;
+}
 function dictView(){
- const hot=['人工智能','监督学习','神经网络','大语言模型','提示词','算法偏见','模型幻觉'].filter(t=>names[t]);
- const hotBar='<div class="dictHotRow"><small>常用词快查</small>'+hot.map(t=>btn('term:'+names[t].id,esc(t),'wordChip')).join('')+'</div>';
- let html=title('词典')+'<p class="viewIntro">收录全部 '+words.length+' 个中小学人工智能常见词条，按拼音首字母排序，点击任意词条可查看直白释义与参考文献，多数另配直观图解。</p>'+
-   '<div class="letters inlineLetters">'+alphabet()+'</div>'+hotBar;
+ const withMediaN=words.filter(w=>!!mediaFor(null,w)).length;
+ const withLabN=words.filter(w=>typeof hasTrialFigure==='function'&&hasTrialFigure(w)).length;
+ const hotN=words.filter(w=>HOT_2026_IDS.has(w.id)).length;
+ const matchFilter=w=>{
+   if(dictFilter==='media')return !!mediaFor(null,w);
+   if(dictFilter==='lab')return typeof hasTrialFigure==='function'&&hasTrialFigure(w);
+   if(dictFilter==='hot2026')return HOT_2026_IDS.has(w.id);
+   return true
+ };
+ const filterBar='<div class="choices dictFilterBar" role="group" aria-label="按类型筛选词典">'+
+   [['all','全部 ('+words.length+')'],['hot2026','2026 前沿热词 ('+hotN+')'],['media','含原理图 ('+withMediaN+')'],['lab','含互动实验 ('+withLabN+')']].map(([k,lbl])=>
+     btn('dictFilter:'+k,lbl,dictFilter===k?'selected':'','','aria-pressed="'+(dictFilter===k)+'"')
+   ).join('')+'</div>';
+ const searchBar='<div class="dictSearchBar">'+icon('search',17)+
+   '<input class="dictFilterInput" type="search" value="'+esc(dictQuery)+'" placeholder="页内实时筛词：输入中文、英文（如 Token / Harness / RAG）或拼音" aria-label="页内筛选词典词条">'+
+   '</div>';
  const arrow=icon('go',18);
+ let sectionsHtml='',matchedTotal=0;
+ const presentLetters=new Set();
  for(const [char,entries] of dictionary){
-   const hidden=revealLetter&&revealLetter!==char?' hidden':'';
-   html+='<section class="dictPart" data-initial="'+char+'" style="--estimate:'+entries.length+'"'+hidden+'><h2 class="alphabet">'+char+'</h2>'+
-     entries.map(w=>btn('term:'+w.id,'<b>'+(typeof grouped==='function'?grouped(w.name):esc(w.name))+'</b><span>'+esc(w.d)+'</span>'+arrow,'dictionaryRow')).join('')+'</section>'
+   const list=entries.filter(matchFilter);
+   if(!list.length)continue;
+   presentLetters.add(char);
+   matchedTotal+=list.length;
+   const hidden=!dictQuery&&revealLetter&&revealLetter!==char?' hidden':'';
+   sectionsHtml+='<section class="dictPart" data-initial="'+char+'" style="--estimate:'+list.length+'"'+hidden+'><h2 class="alphabet">'+char+'</h2>'+
+     list.map(w=>{
+       const en=typeof enTag==='function'?enTag(w):'';
+       const mf=wordMediaFlag(w);
+       const mTag=mf==='anim'?'<em class="dictTag isAnim">动图</em>':mf==='static'?'<em class="dictTag isStatic">静图</em>':mf==='lab'?'<em class="dictTag isLab">互动</em>':'';
+       const hay=[w.name,en,...(w.a||[]),...(w.spell||[]),plainHoverText(w)].join(' ').toLowerCase()+' '+norm(w.name)+' '+norm(en);
+       return btn('term:'+w.id,'<span class="dictTermCol"><b>'+(typeof grouped==='function'?grouped(w.name):esc(w.name))+'</b>'+(en?'<em class="enBadge">'+esc(en)+'</em>':'')+mTag+'</span><span>'+esc(plainHoverText(w))+'</span>'+arrow,'dictionaryRow','','data-hay="'+esc(hay)+'"')
+     }).join('')+'</section>'
  }
- return html
+ const activeLetters=letters.filter(c=>presentLetters.has(c)).map(c=>btn('letter:'+c,c,revealLetter===c?'selected':'','','aria-pressed="'+(revealLetter===c)+'"')).join('');
+ return title('中英双语 AI 词典')+'<p class="viewIntro">收录全部 '+words.length+' 个中小学人工智能常见与 2026 前沿词条。高频英文术语自动中英并排展示，支持页内实时检索、按类型筛选与拼音定位。</p>'+
+   searchBar+filterBar+
+   '<div class="letters inlineLetters"'+(dictQuery?' hidden':'')+'>'+activeLetters+'</div>'+
+   '<p class="filmCountNote dictCountNote">当前显示 '+matchedTotal+' 个词条</p>'+
+   sectionsHtml+
+   '<p class="noSaved dictEmptyNote" hidden>没有找到匹配的词条，试试换个英文缩写或切换为「全部」。</p>'
+}
+function buildAllInteractiveLabs(){
+ const out=[];
+ if(typeof listPracticeLabs==='function'){
+   for(const spec of listPracticeLabs()){
+     const a=spec.article;if(!a)continue;
+     const gi=sections.indexOf(a.section);
+     out.push({
+       id:a.id,key:'lab:'+a.id,kind:'article',
+       tag:'主课互动实验 · 第 '+(gi+1)+' 章',shortTag:'主课实验',
+       title:a.title,en:typeof enTag==='function'?enTag(a):'',
+       subtitle:spec.title,lead:a.definition,
+       jumpAct:'openInAtlas:'+a.id,jumpLabel:'在知识图谱中精读'
+     });
+   }
+ }
+ if(typeof listTrialFigures==='function'){
+   for(const rec of listTrialFigures()){
+     const w=rec.word;
+     const isB5=rec.book===5;
+     out.push({
+       id:rec.id,key:'lab:'+rec.id,kind:isB5?'book5':'dict',
+       tag:isB5?'前沿七色互动 · 新规范':'词典互动图解 · 第 '+rec.book+' 辑',
+       shortTag:isB5?'前沿七色':'词典互动',
+       title:w?.name||rec.name,en:typeof enTag==='function'?enTag(w):'',
+       subtitle:rec.title,lead:rec.lead,
+       jumpAct:w?'term:'+w.id:'dict',jumpLabel:'打开词典详情'
+     });
+   }
+ }
+ return out
 }
 function mediaMeta(m){
  if(m.targetType==='article'&&U[m.targetId]){
    const a=U[m.targetId],gi=sections.indexOf(a.section);
-   return {groupKey:'ch'+gi,groupLabel:'第 '+(gi+1)+' 章 · '+a.section,shortGroup:'第'+(gi+1)+'章',title:a.title,headline:a.question,desc:a.definition,jumpAct:'openInAtlas:'+a.id,jumpLabel:'在知识图谱中精读',unit:a}
+   return {groupKey:'ch'+gi,groupLabel:'第 '+(gi+1)+' 章 · '+a.section,shortGroup:'第'+(gi+1)+'章',title:a.title,en:typeof enTag==='function'?enTag(a):'',headline:a.question,desc:a.definition,jumpAct:'openInAtlas:'+a.id,jumpLabel:'在知识图谱中精读',unit:a}
  }
  const w=W[m.targetId];
- return {groupKey:'dict',groupLabel:'词典专题',shortGroup:'词典专题',title:w?.name||m.title,headline:w?.name||m.title,desc:w?.d||m.summary||'',jumpAct:'term:'+m.targetId,jumpLabel:'打开词典详情',unit:w?U[w.unit]:null}
+ return {groupKey:'dict',groupLabel:'词典专题',shortGroup:'词典专题',title:w?.name||m.title,en:typeof enTag==='function'?enTag(w):'',headline:w?.name||m.title,desc:w?plainHoverText(w):(m.summary||''),jumpAct:'term:'+m.targetId,jumpLabel:'打开词典详情',unit:w?U[w.unit]:null}
 }
 function filmView(){
  const allMedia=DATA.media?.gallery||[];
- if(!allMedia.length){
+ const allLabs=buildAllInteractiveLabs();
+ if(!allMedia.length&&!allLabs.length){
    const list=articles.filter(a=>a.animation);
-   return title('原理动画')+'<p class="viewIntro">收录全部 '+list.length+' 支交互原理动画。</p><div class="films">'+list.map(a=>{
+   return title('图解与实验')+'<p class="viewIntro">收录全部 '+list.length+' 支交互原理动画。</p><div class="films">'+list.map(a=>{
      const d=scenes[a.animation];
      return btn('watchFilm:'+a.id,filmCover(d)+'<span>'+icon('play',15,true)+d.title.split(' · ')[0]+'<small>'+seconds(Math.ceil(d.seconds))+'</small></span><b>'+d.title.split(' · ')[1]+'</b>','poster','观看'+d.title)
    }).join('')+'</div>'
+ }
+ if(activeFilmId&&activeFilmId.startsWith('lab:')){
+   const labId=activeFilmId.slice(4);
+   const lab=allLabs.find(x=>x.id===labId);
+   if(lab){
+     const idx=allLabs.indexOf(lab);
+     const prev=idx>0?allLabs[idx-1]:null,next=idx<allLabs.length-1?allLabs[idx+1]:null;
+     const sameGroup=allLabs.filter(x=>x.kind===lab.kind);
+     const bodyHtml=lab.kind==='article'&&U[lab.id]
+       ?renderPracticeStandalone(U[lab.id])
+       :(typeof renderTrialFigureById==='function'?renderTrialFigureById(lab.id):'');
+     const strip=sameGroup.map((x,k)=>btn('watchLab:'+x.id,'<i>'+String(k+1).padStart(2,'0')+'</i><span>'+esc(x.title)+'</span>','filmChip'+(x.id===lab.id?' isCurrent':''),'','aria-pressed="'+(x.id===lab.id)+'"')).join('');
+     const groupTitle=lab.kind==='article'?'主课互动实验':lab.kind==='book5'?'前沿七色互动（新规范）':'词典互动图解';
+     return '<div class="filmTheater labTheater">'+
+       '<div class="filmTheaterBar">'+
+         btn('closeFilm',icon('back',15)+'<span>返回全部互动实验 ('+allLabs.length+')</span>','returnPill')+
+         '<span class="filmCounter">互动实验 '+(idx+1)+' / '+allLabs.length+' · '+esc(lab.tag)+'</span>'+
+         '<div class="filmBarRight">'+ib('copyLink','copy','复制本页链接','lensStar',17)+btn(lab.jumpAct,icon('atom',15)+'<span>'+lab.jumpLabel+'</span>','returnPill atlasJumpPill')+'</div>'+
+       '</div>'+
+       '<h1>'+esc(lab.title)+(lab.en?'<span class="titleEn">'+esc(lab.en)+'</span>':'')+'</h1>'+
+       (lab.kind==='article'?'<p class="lede">'+esc(lab.lead)+'</p>':'')+
+       bodyHtml+
+       '<div class="filmSwitchRow">'+
+         (prev?btn('watchLab:'+prev.id,icon('back',15)+'<span>上一个：'+esc(prev.title)+'</span>','plain'):'<span></span>')+
+         (next?btn('watchLab:'+next.id,'<span>下一个：'+esc(next.title)+'</span>'+icon('go',15),'plain'):'<span></span>')+
+       '</div>'+
+       '<div class="filmRailWrap"><h2>'+groupTitle+' · 同组快速验收（'+sameGroup.length+' 项）</h2><div class="filmChipRail">'+strip+'</div></div>'+
+     '</div>'
+   }
  }
  const activeItem=activeFilmId?allMedia.find(x=>x.code===activeFilmId||x.targetId===activeFilmId):null;
  if(activeItem){
@@ -408,13 +537,13 @@ function filmView(){
      const xm=mediaMeta(x);
      return btn('watchFilm:'+x.code,'<i>'+esc(x.code)+'</i><span>'+esc(xm.title)+'</span>','filmChip'+(x.code===activeItem.code?' isCurrent':''),'','aria-pressed="'+(x.code===activeItem.code)+'"')
    }).join('');
-   const headingHtml=activeItem.targetType==='article'&&U[activeItem.targetId]?headingFor(U[activeItem.targetId]):esc(meta.headline);
+   const headingHtml=(activeItem.targetType==='article'&&U[activeItem.targetId]?headingFor(U[activeItem.targetId]):esc(meta.headline))+(meta.en?'<span class="titleEn">'+esc(meta.en)+'</span>':'');
    const ledeHtml=meta.unit?linkTerms(meta.desc,meta.unit,2):esc(meta.desc);
    return '<div class="filmTheater">'+
      '<div class="filmTheaterBar">'+
-       btn('closeFilm',icon('back',15)+'<span>返回全部 '+allMedia.length+' 张图解</span>','returnPill')+
+       btn('closeFilm',icon('back',15)+'<span>返回图解与实验</span>','returnPill')+
        '<span class="filmCounter">第 '+(idx+1)+' / '+allMedia.length+' 项 · '+esc(meta.groupLabel)+'</span>'+
-       btn(meta.jumpAct,icon('atom',15)+'<span>'+meta.jumpLabel+'</span>','returnPill atlasJumpPill')+
+       '<div class="filmBarRight">'+ib('copyLink','copy','复制本页链接','lensStar',17)+btn(meta.jumpAct,icon('atom',15)+'<span>'+meta.jumpLabel+'</span>','returnPill atlasJumpPill')+'</div>'+
      '</div>'+
      '<h1>'+headingHtml+'</h1>'+
      '<p class="lede">'+ledeHtml+'</p>'+
@@ -429,33 +558,56 @@ function filmView(){
  }
  const animN=DATA.media.animatedCount||allMedia.filter(x=>x.mode==='animated').length;
  const staticN=DATA.media.staticCount||allMedia.filter(x=>x.mode==='static').length;
- const filtered=allMedia.filter(x=>{
-   if(filmModeFilter!=='all'&&x.mode!==filmModeFilter)return false;
-   if(filmGroupFilter!=='all'&&mediaMeta(x).groupKey!==filmGroupFilter)return false;
-   return true
- });
- const modeBar='<div class="choices filmModeChoices" role="group" aria-label="按动静筛选">'+
-   [['all','全部 ('+allMedia.length+')'],['animated','原理动图 ('+animN+')'],['static','高清静图 ('+staticN+')']].map(([k,lbl])=>
+ const labN=allLabs.length;
+ const grandTotal=allMedia.length+labN;
+ const modeBar='<div class="choices filmModeChoices" role="group" aria-label="按类型筛选">'+
+   [['all','全部 ('+grandTotal+')'],['animated','原理动图 ('+animN+')'],['static','高清静图 ('+staticN+')'],['interactive','互动实验 ('+labN+')']].map(([k,lbl])=>
      btn('filmMode:'+k,lbl,filmModeFilter===k?'selected':'','','aria-pressed="'+(filmModeFilter===k)+'"')
    ).join('')+'</div>';
- const groupOpts=[['all','全部分区'],...sections.map((s,i)=>['ch'+i,'第'+(i+1)+'章']),['dict','词典专题']];
- const groupBar='<div class="filmGroupRow" role="group" aria-label="按章节分区筛选">'+
-   groupOpts.map(([k,lbl])=>btn('filmGroup:'+k,lbl,'filmChip'+(filmGroupFilter===k?' isCurrent':''),'','aria-pressed="'+(filmGroupFilter===k)+'"')).join('')+
- '</div>';
- const cards=filtered.map(m=>{
+ const labCardHtml=l=>btn('watchLab:'+l.id,
+   '<div class="labPosterStage is'+l.kind+'"><span class="labPosterTag">'+icon('sliders',14)+'<span>'+esc(l.shortTag)+'</span></span><p class="labPosterSub">'+esc(l.subtitle)+'</p><span class="labPosterCta">动手试一试 '+icon('go',13)+'</span></div>'+
+   '<span class="posterMeta">'+icon('sliders',14)+esc(l.tag)+'<em class="posterBadge isLab">互动实验</em></span>'+
+   '<b>'+(typeof grouped==='function'?grouped(l.title):esc(l.title))+(l.en?' <em class="enBadge">'+esc(l.en)+'</em>':'')+'</b>',
+   'poster labPoster','打开互动实验：'+l.title);
+ const mediaCardHtml=m=>{
    const meta=mediaMeta(m),isAnim=m.mode==='animated';
    const thumb=m.posterPath||m.path;
    return btn('watchFilm:'+m.code,
      '<div class="posterThumb"><img class="posterImg" src="'+esc(thumb)+'" alt="'+esc(meta.title)+'" loading="lazy" decoding="async"></div>'+
      '<span class="posterMeta">'+icon(isAnim?'play':'book',14,isAnim)+esc(m.code+' · '+meta.shortGroup)+'<em class="posterBadge '+(isAnim?'isAnim':'isStatic')+'">'+(isAnim?'原理动图':'高清静图')+'</em></span>'+
-     '<b>'+(typeof grouped==='function'?grouped(meta.title):esc(meta.title))+'</b>',
+     '<b>'+(typeof grouped==='function'?grouped(meta.title):esc(meta.title))+(meta.en?' <em class="enBadge">'+esc(meta.en)+'</em>':'')+'</b>',
      'poster','查看 '+meta.title)
- }).join('');
- const artMediaN=allMedia.filter(m=>m.targetType==='article').length,wordMediaN=allMedia.filter(m=>m.targetType==='word').length;
- return title('原理动画与精绘总览')+
-   '<p class="viewIntro">收录全部 '+allMedia.length+' 张离线教学图解（'+animN+' 支原理动图 GIF ＋ '+staticN+' 张高清精绘静图），覆盖 '+artMediaN+' 篇核心知识点与 '+wordMediaN+' 个词典专题。点击任意卡片直接在本页大图剧场观看，不跳离本页。</p>'+
+ };
+ if(filmModeFilter==='interactive'){
+   const artLabN=allLabs.filter(x=>x.kind==='article').length;
+   const b5LabN=allLabs.filter(x=>x.kind==='book5').length;
+   const dictLabN=allLabs.filter(x=>x.kind==='dict').length;
+   const subOpts=[['all','全部实验 ('+labN+')'],['book5','前沿七色新图 ('+b5LabN+')'],['article','主课小实验 ('+artLabN+')'],['dict','词典互动图 ('+dictLabN+')']];
+   const subBar='<div class="filmGroupRow" role="group" aria-label="按实验来源筛选">'+
+     subOpts.map(([k,lbl])=>btn('labSub:'+k,lbl,'filmChip'+(labSubFilter===k?' isCurrent':''),'','aria-pressed="'+(labSubFilter===k)+'"')).join('')+'</div>';
+   const shownLabs=labSubFilter==='all'?allLabs:allLabs.filter(x=>x.kind===labSubFilter);
+   return title('图解与实验')+
+     '<p class="viewIntro">收录全部 '+labN+' 个离线可动手交互实验（'+artLabN+' 个主课参数实验 ＋ '+b5LabN+' 张七色前沿互动图 ＋ '+dictLabN+' 张词典互动图解）。点开任意卡片即可原地拖动滑块或切换方案逐项体验与验收。</p>'+
+     '<div class="filmFilters">'+modeBar+subBar+'</div>'+
+     '<p class="filmCountNote">当前展示 '+shownLabs.length+' / '+labN+' 个互动实验</p>'+
+     '<div class="films">'+shownLabs.map(labCardHtml).join('')+'</div>'
+ }
+ const filteredMedia=allMedia.filter(x=>{
+   if(filmModeFilter!=='all'&&x.mode!==filmModeFilter)return false;
+   if(filmGroupFilter!=='all'&&filmGroupFilter!=='labs'&&mediaMeta(x).groupKey!==filmGroupFilter)return false;
+   return true
+ });
+ const showLabsInAll=filmModeFilter==='all'&&(filmGroupFilter==='all'||filmGroupFilter==='labs');
+ const groupOpts=[['all','全部分区'],...sections.map((s,i)=>['ch'+i,'第'+(i+1)+'章']),['dict','词典专题'],...(filmModeFilter==='all'?[['labs','互动实验']]:[])];
+ const groupBar='<div class="filmGroupRow" role="group" aria-label="按章节分区筛选">'+
+   groupOpts.map(([k,lbl])=>btn('filmGroup:'+k,lbl,'filmChip'+(filmGroupFilter===k?' isCurrent':''),'','aria-pressed="'+(filmGroupFilter===k)+'"')).join('')+
+ '</div>';
+ const cards=(filmGroupFilter==='labs'?'':filteredMedia.map(mediaCardHtml).join(''))+(showLabsInAll?allLabs.map(labCardHtml).join(''):'');
+ const shownCount=(filmGroupFilter==='labs'?0:filteredMedia.length)+(showLabsInAll?allLabs.length:0);
+ return title('图解与实验')+
+   '<p class="viewIntro">全站可视化资产总馆：收录 '+animN+' 支原理动图、'+staticN+' 张高清静图与 '+labN+' 个可操作互动实验（均 100% 离线运行，动图点开后手动播放不打扰）。</p>'+
    '<div class="filmFilters">'+modeBar+groupBar+'</div>'+
-   '<p class="filmCountNote">当前展示 '+filtered.length+' / '+allMedia.length+' 项</p>'+
+   '<p class="filmCountNote">当前展示 '+shownCount+' / '+grandTotal+' 项</p>'+
    '<div class="films">'+(cards||'<p class="noSaved">当前筛选条件下暂无条目，请切换其他分类查看。</p>')+'</div>'
 }
 function starsView(){
@@ -560,6 +712,11 @@ function otherPage(){
  area.innerHTML='<div class="inner '+page+'View">'+({dict:dictView,stars:starsView,films:filmView,atlas:mapView,docs:docsView}[page])()+'</div>';
  if(page==='films'&&activeFilmId&&$('#player')){paint(true);watchVisibility($('#player'))}
  area.querySelectorAll('.mediaPlate').forEach(bindMediaPlate);
+ if(page==='films'&&activeFilmId&&activeFilmId.startsWith('lab:')){
+   if(typeof mountTrialFigures==='function')mountTrialFigures(area);
+   if(activeFilmId==='lab:u3j-8'&&$('.writeGrid'))setupInk();
+ }
+ if(page==='dict'&&dictQuery)filterDictLive();
 }
 function otherAction(kind,k,b){
  if(kind==='letter'){

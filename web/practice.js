@@ -15,9 +15,23 @@ function practice(a){
   '<div class="labOptions"><div><label>'+name+'</label><output>'+frame.display+'</output>'+ib('resetLab','reset','恢复初始值','labReset',17)+'</div>'+slider+'<p class="experimentCaption" role="status">'+frame.answer+'</p></div></div>'+(extra?.panel||'')+'</details>'
 }
 
+function renderPracticeStandalone(a){
+ const spec=a&&experiments.get(a.id);if(!spec)return '';
+ const {title,name,min,max,step,start,choices,render}=spec;
+ const v=attempts.get(a.id)??start,frame=render(v);
+ const extra=a.id==='u9j-8'?ballotPanel():null;
+ const variant=a.id==='u9j-8'?knnState.show:false;
+ const slider=choices?'<div class="variantRow" role="group" aria-label="'+name+'">'+choices.map((s,i)=>btn('variant:'+i,esc(s),'variant','','aria-pressed="'+(v===i)+'"')).join('')+'</div>':'<input class="labInput" type="range" aria-label="'+name+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'" style="--rate:'+((v-min)/(max-min)*100)+'%">';
+ return '<div class="trialFig practiceStandalone" data-palette="v2"><div class="trialHead"><span class="trialBadge">主课互动实验</span><h3>'+esc(title)+'</h3><p class="trialLead">拖动滑块或切换方案，实时观察参数变化带来的结果差异。</p></div>'+(extra?.controls||'')+
+  '<div class="workbench" data-task="'+a.id+'"'+(extra&&variant?' hidden':'')+'><svg class="labImage" viewBox="0 0 600 254" aria-hidden="true">'+frame.graph+'</svg>'+
+  '<div class="labOptions"><div><label>'+name+'</label><output>'+frame.display+'</output>'+ib('resetLab','reset','恢复初始值','labReset',17)+'</div>'+slider+'<p class="experimentCaption" role="status">'+frame.answer+'</p></div></div>'+(extra?.panel||'')+'</div>'
+}
+function listPracticeLabs(){
+ return Array.from(experiments.values()).map(spec=>({id:spec.id,title:spec.title,name:spec.name,hasChoices:!!spec.choices,article:U[spec.id]||null}))
+}
 function showTrial(root,v,button=false){
- if(!root||root.dataset.task!==article.id)return;
- const e=experiments.get(article.id);if(!e)return;
+ const taskId=root?.dataset?.task||article.id;
+ const e=experiments.get(taskId);if(!root||!e)return;
  const raw=Number.isFinite(v)?v:e.start;
  let z=clamp(raw,e.min,e.max);
  if(e.step>0){
@@ -25,8 +39,8 @@ function showTrial(root,v,button=false){
    z=clamp(Number((e.min+steps*e.step).toFixed(6)),e.min,e.max);
  }
  if(e.choices)z=clamp(Math.round(z),0,e.choices.length-1);
- const frame=e.render(z);attempts.set(article.id,z);
- if(article.id==='u9h-13')refreshBoundary(z);
+ const frame=e.render(z);attempts.set(taskId,z);
+ if(taskId==='u9h-13'&&typeof refreshBoundary==='function'&&article.id==='u9h-13')refreshBoundary(z);
  const out=root.querySelector('output'),graph=root.querySelector('.labImage'),text=root.querySelector('.experimentCaption');
  graph.innerHTML=frame.graph;out.textContent=frame.display;text.innerHTML=frame.answer;
  const s=root.querySelector('input');
@@ -38,7 +52,11 @@ function saveTrials(){
  clearTimeout(saveTrials.timer);
  saveTrials.timer=setTimeout(()=>remember('experiments',Object.fromEntries(attempts)),150)
 }
-function resetLab(b){showTrial(b.closest('.workbench'),experiments.get(article.id).start,true);settleItem(b.querySelector('svg'))}
+function resetLab(b){
+ const wb=b.closest('.workbench'),spec=experiments.get(wb?.dataset?.task||article.id);
+ if(wb&&spec)showTrial(wb,spec.start,true);
+ settleItem(b.querySelector('svg'))
+}
 function chooseVariant(b,v){if(b.getAttribute('aria-pressed')!=='true')showTrial(b.closest('.workbench'),v,true)}
 function handleLab(el){showTrial(el.closest('.workbench'),+el.value)}
 const lg=(x,y,s,c=C.ink,n=24,w=560,align='middle')=>tx(x,y,s,n,c,w,align);

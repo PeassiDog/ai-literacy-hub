@@ -125,10 +125,133 @@ function distance(a,b,max){
  }
  return prev[b.length]
 }
+/* Curated bilingual English tags for high-frequency everyday AI terms & acronyms.
+   Plain everyday Chinese words (e.g. 输入、样本、作业诚信) remain clean pure Chinese. */
+const EN_LABEL_WORDS={
+ 'ai_d2_i03_p_001':'AI','ai_d2_i03_p_002':'ASR','ai_d2_i03_p_005':'ML','ai_d2_i03_h_004':'GenAI',
+ 'ai_d2_i03_h_005':'LLM','ai_d2_i03_h_006':'Token','ai_d2_i03_h_007':'Embedding','ai_d2_i03_h_008':'Attention',
+ 'ai_d2_i03_h_009':'Context Window','ai_d2_i03_h_012':'Pre-training','ai_d2_i03_h_013':'Fine-tuning',
+ 'ai_d2_i03_h_014':'Multimodal','ai_d2_i03_h_015':'RAG','ai_d2_i03_h_016':'Hallucination',
+ 'ai_d2_i03_h_017':'Confidence','ai_d2_i03_h_018':'Calibration','ai_d2_i03_h_001':'Neural Network',
+ 'ai_d2_i03_h_002':'Deep Learning','ai_d3_i06_p_002':'Prompt','ai_d3_i06_j_006':'Agent',
+ 'ai_d3_i06_h_002':'Context Engineering','ai_d3_i07_h_007':'Deepfake','ai_d3_i07_h_008':'C2PA',
+ 'ai_d4_i09_h_006':'Loss Function','ai_d4_i09_h_007':'Underfitting','ai_d4_i09_h_008':'Overfitting',
+ 'ai_d4_i09_h_009':'Confusion Matrix','ai_d4_i09_h_010':'Accuracy','ai_d4_i09_h_011':'Precision',
+ 'ai_d4_i09_h_012':'Recall','ai_d4_i09_h_013':'Threshold','term-x02':'TTS','term-x04':'CV',
+ 'term-x05':'NLP','term-x06':'AGI','term-x07':'Turing Test','term-x09':'Diffusion',
+ 'term-x13':'Chatbot','term-x15':'Knowledge Graph','term-x16':'GPU','term-s19':'Tokenizer',
+ 'term-s20':'Embedding','reader-000':'CNN','reader-011':'Batch','reader-012':'Epoch',
+ 'reader-014':'Gradient Descent','reader-015':'Backprop','reader-021':'Early Stopping',
+ 'reader-029':'GAN','reader-035':'ReLU','reader-041':'Positional Encoding','reader-042':'Self-Attention',
+ 'reader-048':'Vector Search','term-v4-npu':'NPU','term-v4-cpu':'CPU','term-v4-temp':'Temperature',
+ 'basic-rnn':'RNN','basic-lstm':'LSTM','basic-svm':'SVM','basic-rlhf':'RLHF',
+ 'ai_ext_007':'VAD','ai_ext_011':'OCR','ai_ext_013':'Pose Estimation','ai_ext_015':'IoU',
+ 'ai_ext_017':'NER','ai_ext_018':'NLU','ai_ext_019':'OOD','ai_ext_028':'PCA',
+ 'ai_ext_037':'XAI','ai_ext_040':'Reasoning Model','ai_ext_042':'Perplexity','ai_ext_043':'Beam Search',
+ 'ai_ext_046':'Multi-Head Attention','ai_ext_047':'Encoder-Decoder','ai_ext_048':'Residual Connection',
+ 'ai_ext_049':'LayerNorm','ai_ext_050':'MoE','ai_ext_052':'ICL','ai_ext_053':'SFT','ai_ext_054':'LoRA',
+ 'ai_ext_055':'Alignment','ai_ext_056':'Distillation','ai_ext_057':'Quantization','ai_ext_059':'Model Collapse',
+ 'ai_ext_062':'VLM','ai_ext_064':'Latent Space','ai_ext_069':'Vector DB','ai_ext_070':'Rerank',
+ 'ai_ext_074':'ECE','ai_ext_081':'Cross-Validation','ai_ext_087':'ROC','ai_ext_089':'Prompt Engineering',
+ 'ai_ext_090':'System Prompt','ai_ext_091':'Zero-shot','ai_ext_092':'Few-shot','ai_ext_094':'CoT',
+ 'ai_ext_095':'Structured Output','ai_ext_098':'HITL','ai_ext_099':'Function Calling','ai_ext_100':'MCP',
+ 'ai_ext_102':'Multi-Agent','ai_ext_128':'Prompt Injection','ai_ext_129':'Jailbreak','ai_ext_130':'Red Teaming',
+ 'ai_ext_131':'Guardrails','ai_ext_132':'Data Poisoning','ai_ext_133':'Federated Learning',
+ 'ai_ext_134':'Differential Privacy','ai_ext_142':'Embodied AI','ai_ext_143':'World Model',
+ 'ai_ext_147':'Open Weights','ai_ext_149':'Model Card','ai_ext_151':'On-device AI',
+ 'term-x17':'Reward Hacking','term-x18':'Post-training','term-x19':'BFS / DFS','term-x20':'Class Imbalance',
+ 'term-x23':'Sycophancy','term-x29':'Benchmark','ai_new_008':'RLVR','ai_new_012':'MLM',
+ 'ai_new_013':'ControlNet','ai_new_015':'Chunking','ai_new_016':'Test-time Scaling','ai_new_017':'BPE',
+ 'ai_new_020':'TF-IDF','ai_new_021':'Causal Mask','ai_new_022':'Seed','ai_new_024':'Scaling Laws',
+ 'ai_new_025':'Dropout','ai_new_026':'Inverted Index','ai_new_031':'One-hot','ai_new_034':'MAE / MSE',
+ 'ai_new_036':'PR Curve','ai_new_037':'Computer Use','ai_new_039':'ReAct','ai_new_044':'Deep Research',
+ 'ai_new_047':'Sandbox','ai_new_065':'Streaming','ai_new_066':'A2A','ai_new_069':'API',
+ 'ai_new_072':'Coding Agent','ai_new_073':'RSI','ai_new_074':'Vibe Coding','ai_new_076':'AI4S',
+ 'ai_new_079':'Chatbot Arena','ai_new_085':'Alignment Faking','ai_new_099':'ASI',
+ 'ai_new_102':'LLM-as-a-Judge','ai_new_103':'Agent Trace','ai_new_107':'DPO','ai_new_113':'pass@k',
+ 'ai_new_114':'Skills','ai_new_115':'VLA','ai_new_117':'KV Cache','ai_new_118':'Speculative Decoding',
+ 'ai_new_120':'Mechanistic Interpretability','ai_new_122':'Harness','ai_new_123':'Swarm',
+ 'ai_new_124':'Subagent','ai_new_125':'Compaction','ai_new_126':'AGENTS.md','ai_new_127':'Hook',
+ 'ai_new_128':'Plan Mode','ai_new_129':'Tool Poisoning','ai_new_130':'Prompt Caching',
+ 'ai_new_131':'Reasoning Effort','ai_new_132':'Agentic RAG','ai_new_133':'Shadow AI',
+ 'ai_new_134':'Agentic Commerce','ai_new_135':'Worktree','ai_new_136':'Background Agent',
+ 'ai_new_137':'Browser Use','ai_new_138':'Generative UI','ai_new_140':'TTFT / TPS',
+ 'ai_new_141':'Ollama / vLLM','ai_new_142':'Token Economics','ai_new_143':'Sandbagging',
+ 'ai_new_144':'GraphRAG','ai_new_145':'Sim2Real','ai_new_146':'GRPO','ai_new_147':'DiT',
+ 'ai_new_148':'3DGS','ai_new_149':'SWE-bench'
+};
+const EN_LABEL_ARTICLES={
+ 'u3p-1':'AI','u3p-5':'ML','u3j-8':'Supervised Learning','u3j-11':'Clustering','u3j-13':'RL',
+ 'u3h-1':'Deep Learning','u3h-4':'GenAI / LLM','u3h-6':'Token','u3h-7':'Embedding / Attention',
+ 'u3h-9':'Context Window','u3h-12':'Pre-training / Fine-tuning','u3h-14':'Multimodal',
+ 'u3h-15':'Hallucination / RAG','u3h-17':'Calibration','u6p-1':'Prompt','u6j-6':'Agent',
+ 'u7h-7':'Deepfake / C2PA','u9h-6':'Loss Function','u9h-7':'Overfitting','u9h-9':'Precision / Recall',
+ 'x02':'TTS','x03':'OCR','x04':'CV','x05':'NLP','x06':'AGI','x07':'Turing Test','x09':'Diffusion',
+ 'x13':'Chatbot','x15':'Knowledge Graph','x16':'GPU','x17':'Reward Hacking','x18':'Post-training',
+ 'x19':'BFS / DFS','x20':'Class Imbalance','x23':'Sycophancy','x29':'Benchmark',
+ 'x30':'Prompt Injection','x31':'Sandbox','x32':'MCP','x33':'On-device AI','x34':'Multi-Agent',
+ 'x35':'Reasoning Model','x36':'Embodied AI','x37':'Federated Learning','x38':'Model Collapse'
+};
+const ART_SEARCH_ALIASES={
+ 'u3p-1':['AI','Artificial Intelligence'],'u3p-5':['ML','Machine Learning'],'u3j-8':['Supervised Learning'],
+ 'u3j-11':['Unsupervised Learning','Clustering'],'u3j-13':['RL','Reinforcement Learning'],
+ 'u3h-1':['Neural Network','Deep Learning','DL','CNN'],'u3h-4':['GenAI','LLM','Large Language Model','GPT'],
+ 'u3h-6':['Token','Tokens','Tokenizer','Next Token Prediction','BPE'],'u3h-7':['Embedding','Vector','Attention','Self-Attention'],
+ 'u3h-9':['Context Window','Context','Long Context'],'u3h-12':['Pre-training','Pretraining','Fine-tuning','Finetuning','LoRA','SFT'],
+ 'u3h-14':['Multimodal','VLM'],'u3h-15':['Hallucination','RAG','Retrieval Augmented Generation'],
+ 'u3h-17':['Confidence','Calibration','ECE'],'u6p-1':['Prompt','Prompt Engineering'],'u6j-6':['Agent','AI Agent','Harness'],
+ 'u7h-7':['Deepfake','C2PA','Watermark'],'u9h-6':['Loss','Loss Function','MAE','MSE'],
+ 'u9h-7':['Overfitting','Underfitting'],'u9h-9':['Accuracy','Precision','Recall','F1'],
+ 'x02':['TTS','Text to Speech'],'x03':['OCR'],'x04':['CV','Computer Vision'],'x05':['NLP'],
+ 'x06':['AGI'],'x07':['Turing Test'],'x09':['Diffusion','Diffusion Model','DiT'],
+ 'x10':['Transformer'],'x13':['Chatbot'],'x15':['Knowledge Graph','KG','GraphRAG'],'x16':['GPU','CUDA'],
+ 'x17':['Reward Hacking'],'x18':['Post-training','RLHF','DPO','GRPO'],'x19':['BFS','DFS'],
+ 'x20':['Class Imbalance'],'x23':['Sycophancy'],'x29':['Benchmark','Eval','SWE-bench'],
+ 'x30':['Prompt Injection','Jailbreak'],'x31':['Sandbox','Least Privilege'],
+ 'x32':['MCP','Model Context Protocol','Function Calling','API'],'x33':['On-device AI','Edge AI','Quantization'],
+ 'x34':['Multi-Agent','Swarm','Subagent','A2A'],'x35':['Reasoning Model','CoT','Test-time Scaling'],
+ 'x36':['Embodied AI','World Model','VLA','Sim2Real'],'x37':['Federated Learning','Differential Privacy'],
+ 'x38':['Synthetic Data','Model Collapse']
+};
+function enTag(item){
+ if(!item)return '';
+ const id=item.id||item.targetId||'';
+ const name=item.name||item.title||'';
+ const tag=(item.unit||item.d&&!item.question?EN_LABEL_WORDS[id]:EN_LABEL_ARTICLES[id])||EN_LABEL_WORDS[id]||EN_LABEL_ARTICLES[id]||'';
+ if(!tag)return '';
+ if(name&&name.toLowerCase().includes(tag.toLowerCase()))return '';
+ return tag
+}
+function enAliasesStrip(w){
+ if(!w||!Array.isArray(w.a))return [];
+ const primary=enTag(w).toLowerCase();
+ const out=[],seen=new Set([w.name.toLowerCase(),primary]);
+ for(const raw of w.a){
+  const t=String(raw||'').trim();
+  if(!t||t.length>34||/[？?吗啥怎]/.test(t))continue;
+  if(/^[a-z]{5,}$/.test(t)&&t===w.spell?.[0])continue;
+  const lk=t.toLowerCase();
+  if(seen.has(lk))continue;
+  seen.add(lk);out.push(t);
+  if(out.length>=4)break
+ }
+ return out
+}
+function enStem(s){
+ if(!s||s.length<4||!/^[a-z0-9]+$/.test(s))return '';
+ if(/^(?:3dgs|tts|loss|bias|its|bfs|dfs|tps|cors|mips|args|props|hooks?)$/.test(s))return s==='hooks'?'hook':'';
+ if(s.length>=5&&/(?:ches|shes|xes|zes|sses)$/.test(s))return s.slice(0,-2);
+ if(s.endsWith('ies')&&s.length>=5)return s.slice(0,-3)+'y';
+ if(s.endsWith('s')&&!/(?:ss|us|is)$/.test(s))return s.slice(0,-1);
+ return ''
+}
 const searchIndex=[...words,...articles].map(x=>{
  const isWord=!!x.unit;const u=isWord?U[x.unit]:x;
- return {name:x.name||x.title,s: norm(x.name||x.title),keys:(isWord?x.a:x.prior_title?[x.prior_title]:[]).map(norm),rawKeys:(isWord?x.a:x.prior_title?[x.prior_title]:[]).map(v=>String(v||'').toLowerCase()),p:x.spell.map(norm),id:x.id,word:isWord,
-  unit:u.id,d:x.d||x.definition,body:norm(x.d||[u.question,u.definition,u.mechanism,...u.example].join('')),hint:norm(u.question)}
+ const rawList=isWord?(x.a||[]):(x.prior_title?[x.prior_title]:[]).concat(ART_SEARCH_ALIASES[x.id]||[]);
+ const primaryEn=enTag(x);
+ if(primaryEn&&!rawList.includes(primaryEn))rawList.unshift(primaryEn);
+ return {name:x.name||x.title,en:primaryEn,s:norm(x.name||x.title),keys:rawList.map(norm).filter(Boolean),rawKeys:rawList.map(v=>String(v||'').toLowerCase()),origKeys:rawList,p:x.spell.map(norm),id:x.id,word:isWord,
+  unit:u.id,d:x.d||x.definition,simple:x.simple||'',body:norm(x.d||[u.question,u.definition,u.mechanism,...u.example].join('')),hint:norm(u.question)}
 });
 // Short nouns have many nontechnical senses. In a long question a single
 // generic noun cannot carry the entire answer unless the question singles it out.
@@ -151,23 +274,29 @@ function lookup(input){
  const q=norm(input).slice(0,75);if(!q)return [];
  // Avoid spurious suggestions when asked for a calendar, local directions or creative work.
  if(!/(?:ai|人工智能|算法|模型训练|技术|智能助手|能不能|工具|隐私|可信)/.test(q)&&(/(?:考试|开学|放假|放学|补课|上课|课程表|作息)(?:时间|日期|几号|是几月|安排|在哪天|地点|几点)$/.test(q)||/^(?:请|请给我|帮我|给我|你能)?(?:讲|写|创作|说|编|画|做|生成)(?:个|一|首|几).*(?:故事|儿歌|作文|首诗|童话|笑话|图画|歌曲|篇文章|封信)$/.test(q)))return [];
- const part=short(q)||q,wordsQ=input.trim().split(/\s+/).map(norm).filter(Boolean);
+ const part=short(q)||q,partAlt=enStem(part),wordsQ=input.trim().split(/\s+/).map(norm).filter(Boolean);
  const direct=Array.from(new Set(phrase.filter(t=>t[1].test(q)).map(t=>t[0])));
- const latin=/^[a-z]+$/.test(part),items=new Map(),intent=userIntent(q);
+ const latin=/^[a-z0-9]+$/.test(part)&&/[a-z]/.test(part),items=new Map(),intent=userIntent(q);
  const letters=latin&&part.length===3?[...part].sort().join(''):'';
  const prompted=promptMatches(input,q);
  const quotes=quotedCandidates(input),generic=q.length>=8&&!domainCue.test(q);
  const codes=latin?null:new Set((q.match(/[a-z][a-z0-9]+/g)||[]).filter(k=>k!=='ai'));
  for(const row of searchIndex){
   const {name,s,keys,p,body,unit}=row;
-  let score=0,correction=false;
+  let score=0,correction=false,matchedAlias='';
+  const matchKeyExact=t=>t&&(keys.includes(t));
+  const findOrigAlias=t=>{
+   if(!t||!row.origKeys)return '';
+   const hit=row.origKeys.find(ok=>norm(ok)===t||String(ok).toLowerCase().includes(t));
+   return hit&&hit.toLowerCase()!==(row.en||'').toLowerCase()?hit:'';
+  };
   if(!row.word&&row.hint===q)score=201;
-  else if(s===q||s===part)score=190;
-  else if(keys.includes(q)||keys.includes(part))score=180;
+  else if(s===q||s===part||(partAlt&&s===partAlt))score=190;
+  else if(matchKeyExact(q)||matchKeyExact(part)||(partAlt&&matchKeyExact(partAlt))){score=180;matchedAlias=findOrigAlias(part)||findOrigAlias(partAlt)}
   else if(p.includes(q)||p.includes(part))score=174;
   else if(direct.includes(name))score=172-.2*direct.indexOf(name);
-  else if(s.includes(part))score=(s.startsWith(part)?151:141)-.2*s.length;
-  else if(latin&&part.length<=5?(row.rawKeys.some(k=>new RegExp('(?:^|[^a-z])'+part+'(?:$|[^a-z])').test(k))||keys.some(k=>k.startsWith(part))):keys.some(k=>k.includes(part)))score=134;
+  else if(s.includes(part)||(partAlt&&s.includes(partAlt)))score=(s.startsWith(part)?151:141)-.2*s.length;
+  else if(latin&&part.length<=5?(row.rawKeys.some(k=>new RegExp('(?:^|[^a-z0-9])'+(partAlt||part)+'(?:$|[^a-z0-9])').test(k))||keys.some(k=>k.startsWith(part)||(partAlt&&k.startsWith(partAlt)))):keys.some(k=>k.includes(part)||(partAlt&&k.includes(partAlt)))){score=134;matchedAlias=findOrigAlias(part)||findOrigAlias(partAlt)}
   else if(p.some(k=>k.startsWith(part)))score=126;
   else if(part.length>=4&&p[0]?.includes(part))score=117;
   else if(s.length>1&&part.includes(s))score=s.length>=3?128+Math.min(10,s.length):104+s.length;
@@ -178,12 +307,13 @@ function lookup(input){
   if(s.length>=3&&q.includes(s)&&!q.startsWith(s)&&!['人工智能','大模型','机器学习','神经网络','模型训练'].includes(name))score=Math.max(score,155);
   if((score<105||s.length===part.length&&score<150)&&part.length>=3&&part.length<29){
    const cap=part.length>=7?2:1;
-   for(const k of (latin?[p[0],p[1],s,...keys.filter(a=>/^[a-z]+$/.test(a))]:[s,p[2]])){
+   const targetPart=partAlt||part;
+   for(const k of (latin?[p[0],p[1],s,...keys.filter(a=>/^[a-z0-9]+$/.test(a))]:[s,p[2]])){
     if(!k||k.length<3)continue;
     if(letters&&k.length===3&&letters!==[...k].sort().join(''))continue;
-    const d=distance(k,part,cap);
+    const d=distance(k,targetPart,cap);
     if(d<=cap){
-      const omitted=d===1&&k.length===part.length+1;
+      const omitted=d===1&&k.length===targetPart.length+1;
       score=Math.max(score,115-d*4+(omitted?9:0));correction=true;break
     }
    }
@@ -197,7 +327,7 @@ function lookup(input){
   if(!score)continue;
   const key=unit+':'+((score>=120||correction)?s:'');
   score+=row.word?.12:0;
-  if(!items.has(key)||score>items.get(key).score)items.set(key,{...row,score,correction})
+  if(!items.has(key)||score>items.get(key).score)items.set(key,{...row,score,correction,matchedAlias})
  }
  const seen=new Set();
  const exactCode=latin&&part.length<=4&&[...items.values()].some(x=>x.score>=180);

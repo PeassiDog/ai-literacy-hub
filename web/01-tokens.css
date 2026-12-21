@@ -9,11 +9,11 @@
   --bg-ground: #FAFBFD;
   --bg-rail: #F3F6FB;
   --bg-surface: #FFFFFF;
-  --bg-stage: #F6F9FE;
+  --bg-stage: #F8FAFC;
   --bg-glass: rgba(250, 251, 253, 0.88);
   --bg-hover: #EBF1FA;
   --bg-active: #E1ECFF;
-  --border-subtle: #E4EAF3;
+  --border-subtle: #E2E8F0;
   --border-strong: #CBD5E4;
   --text-primary: #0F172A;
   --text-reading: #1E293B;
@@ -23,7 +23,7 @@
   --value: #A14A07;
   --value-bg: #FEF7EA;
   --value-border: #F3D098;
-  --knowledge: #1A5CE0;
+  --knowledge: #1D56D8;
   --knowledge-bg: #EFF6FF;
   --knowledge-border: #B8D4FE;
   --skill: #087A6A;
@@ -97,7 +97,7 @@
   --value: #F8B858;
   --value-bg: #291E10;
   --value-border: #634518;
-  --knowledge: #6BB2FF;
+  --knowledge: #6EA8FE;
   --knowledge-bg: #10223F;
   --knowledge-border: #284F8A;
   --skill: #42DFC4;

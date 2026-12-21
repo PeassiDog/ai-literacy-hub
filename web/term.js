@@ -14,7 +14,10 @@ function starKey(){
 }
 function headingTerm(w){
  const jump=w.id==='basic-knn'?btn('jumpExperiment:vote',icon('sliders',16)+'试试邻居投票'+icon('go',15),'quickTry'):'';
- return '<header class="wordnote entryTerm"><h1>'+esc(w.name)+'</h1><p class="lede">'+linkTerms(w.d,U[w.unit],3,w.name,w.id)+'</p>'+jump+'</header>'
+ const en=typeof enTag==='function'?enTag(w):'';
+ const aliases=typeof enAliasesStrip==='function'?enAliasesStrip(w):[];
+ const aliasRow=aliases.length?'<div class="aliasStrip"><span>常见别名：</span>'+aliases.map(x=>'<em>'+esc(x)+'</em>').join('')+'</div>':'';
+ return '<header class="wordnote entryTerm"><h1>'+esc(w.name)+(en?'<span class="titleEn">'+esc(en)+'</span>':'')+'</h1>'+aliasRow+'<p class="lede">'+linkTerms(w.d,U[w.unit],3,w.name,w.id)+'</p>'+jump+'</header>'
 }
 function termObservation(w,short=false){
  const detail=(short?'':w.illustration)||w.lens.hint;
@@ -132,7 +135,8 @@ function termReading(w,a){
 }
 function entryPage(a,w){
  const chapTip=!w&&typeof chapterBeginnerTip==='function'?(a.id==='u3p-5'?chapterBeginnerTip(1,'entryChapTip'):a.id==='u3h-1'?chapterBeginnerTip(2,'entryChapTip'):''):'';
- let header=chapTip+'<h1>'+headingFor(a)+'</h1><p class="lede">'+linkTerms(a.definition,a,2)+'</p>';
+ const artEn=!w&&typeof enTag==='function'?enTag(a):'';
+ let header=chapTip+'<h1>'+headingFor(a)+(artEn?'<span class="titleEn">'+esc(artEn)+'</span>':'')+'</h1><p class="lede">'+linkTerms(a.definition,a,2)+'</p>';
  const c=K[a.cell],d=a.animation?scenes[a.animation]:null;
  const ownWordMedia=w?mediaFor(null,w):null;
  if(w&&typeof hasTrialFigure==='function'&&hasTrialFigure(w))return termReading(w,a);

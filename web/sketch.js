@@ -62,7 +62,7 @@ function setupInk(){
  const grid=$('.writeGrid'),d=digitLab;if(!grid)return;
  d.drag=null;
  const cells=Array.from(grid.querySelectorAll('.inkCell'));
- if(d.active)$('.labFold summary b').textContent='写个 2 或 3，模型会怎么猜？';
+ if(d.active){const lb=$('.labFold summary b');if(lb)lb.textContent='写个 2 或 3，模型会怎么猜？'}
  const spot=(e,rect)=>[clamp(Math.floor(8*(e.clientX-rect.left)/rect.width),0,7),clamp(Math.floor(10*(e.clientY-rect.top)/rect.height),0,9)];
  const focus=(k,keyboard)=>{
    if(k<0||k>79)return;
@@ -112,7 +112,7 @@ function inkAction(type,num){
    d.active=next;const choices=$$('.methodTabs button');
    choices.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===Number(next))));
    $('.handStage').hidden=!next;$('.workbench').hidden=next;
-   $('.labFold summary b').textContent=next?'写个 2 或 3，模型会怎么猜？':experiments.get('u3j-8').title;
+   const lb=$('.labFold summary b');if(lb)lb.textContent=next?'写个 2 或 3，模型会怎么猜？':experiments.get('u3j-8').title;
    arrive(next?$('.handStage'):$('.workbench'),4,transitions.change);return
  }
  if(type==='inkUndo'&&d.stack.length){d.bits=d.stack.pop();paintInk()}

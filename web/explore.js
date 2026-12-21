@@ -194,10 +194,18 @@ function showTrail(bridge=false){
 const shortIndex=n=>String(n).padStart(2,'0');
 
 function guideCard(){
- return '<section class="startGuide" hidden><div class="guideCopy"><h1>中小学人工智能素养知识图谱</h1>'+
-   '<p>十章知识地图 · '+articles.length+' 个主题 · '+words.length+' 个词条 · 紧扣国家中小学人工智能素养文件，点击任意章节进入知识点学习</p></div>'+
+ const labTotal=(typeof experiments!=='undefined'?experiments.size:16)+(typeof listTrialFigures==='function'?listTrialFigures().length:70);
+ const quickBar='<div class="homeQuickRow" role="group" aria-label="按需直达">'+
+   '<span class="quickRowLabel">按需直达</span>'+
+   btn('quickPath:parents','家长 5 分钟防坑','quickPill isAmber')+
+   btn('quickPath:hot2026','2026 最火热词','quickPill isBlue')+
+   btn('quickPath:primary','小学零门槛启蒙','quickPill isTeal')+
+   btn('quickPath:labs',labTotal+' 个互动实验','quickPill isPurple')+
+ '</div>';
+ return '<section class="startGuide" hidden><div class="guideMainRow"><div class="guideCopy"><h1>中小学人工智能素养知识图谱</h1>'+
+   '<p>十章知识地图 · '+articles.length+' 篇主题 · '+words.length+' 个词条 · 紧扣国家 2026 素养框架，支持中英文双语直查</p></div>'+
    '<div class="guideActions">'+btn('guide:read',icon('book',15)+'从第 1 章开始看','startRead')+
-   '</div>'+ib('guide:close','close','收起导览','guideClose',16)+'</section>'
+   '</div></div>'+quickBar+ib('guide:close','close','收起导览','guideClose',16)+'</section>'
 }
 function guideAction(key){
  const o=orbitView;if(!o)return;
@@ -263,6 +271,8 @@ function resizeOrbit(){
  const fit=(viewW<684||(o.regions&&viewH<420))?'mini':viewW<1040?'small':'full';
  o.zones.dataset.fit=fit;
  const mobilePano=o.regions&&fit==='mini';
+ const toggleSpan=o.host.querySelector('.fitMap span');
+ if(toggleSpan)toggleSpan.textContent=o.regions?(mobilePano?'继续看上次：'+o.a.title:'继续看：'+o.a.title):'十章总地图';
  const shortLocal=!o.regions&&viewH>80&&viewH<minHeight;
  o.wrapper.classList.toggle('mobilePanorama',mobilePano);
  o.wrapper.classList.toggle('shortGraph',shortLocal);
@@ -292,13 +302,23 @@ function setRegionMode(o,regions){
  o.wrapper.querySelector('.startGuide').hidden=!(o.guide&&o.regions);
  const toggle=o.host.querySelector('.fitMap');
  toggle.setAttribute('aria-pressed',String(o.regions));
- toggle.querySelector('span').textContent=o.regions?'继续看：'+o.a.title:'十章总地图';
+ toggle.querySelector('span').textContent=o.regions?(o.zones?.dataset?.fit==='mini'?'继续看上次':'继续看：'+o.a.title):'十章总地图';
  if(o.regions){
    o.host.setAttribute('aria-label','概念图谱，可用方向键移动，使用加减号缩放');
    for(const [i,b]of o.regionalButtons.entries()){
      const current=(o.chapter?.slot??o.point.group)===i;
      if(current)b.setAttribute('aria-current','location');else b.removeAttribute('aria-current');
-     b.setAttribute('aria-expanded',String(o.chapter?.slot===i))
+     b.setAttribute('aria-expanded',String(o.chapter?.slot===i));
+     const nodes=chapterPoints[i]?.nodes||[];
+     const readCount=typeof visitedArticles!=='undefined'?nodes.filter(n=>visitedArticles.has(n.id)).length:0;
+     const metaSmall=b.querySelector('.chapterName small');
+     if(metaSmall){
+       let prog=metaSmall.querySelector('.chapProg');
+       if(readCount>0){
+         if(!prog){prog=document.createElement('span');prog.className='chapProg';metaSmall.append(prog)}
+         prog.textContent='已看 '+readCount+'/'+nodes.length;
+       }else if(prog){prog.remove()}
+     }
    }
  }else o.host.setAttribute('aria-label',o.a.title+'，'+o.a.links.length+' 个直接关联，方向键移动，加减号缩放');
  resizeOrbit()

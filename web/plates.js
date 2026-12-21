@@ -1144,7 +1144,7 @@ piece(['u3h-4','x10'],'language',({q,W,mid,p,label,key,group,n,beam,frame})=>{
    for(let r=0;r<6;r++)for(let c=0;c<6;c++){
      const x=gx0+c*cs,y=gy0+r*cs,vis=c<=r;
      const hot=(r===5&&c===3)||(r===3&&c===0);
-     const fill=!vis?'#0D1628':hot?(r===5?'#0284C7':'#D97706'):'#1E3A5F';
+     const fill=!vis?'#0D1628':hot?(r===5?'#0284C7':'#B45309'):'#1E3A5F';
      g+=box(x+2,y+2,cs-4,cs-4,fill,5,vis?'#38BDF8':'#334155',hot?2:.8,vis?.95:.5);
      g+=label(x+cs/2,y+24,!vis?'遮':hot?'强':'看',13,!vis?'#475569':hot?'#FFF':'#93C5FD',hot?700:540);
    }
