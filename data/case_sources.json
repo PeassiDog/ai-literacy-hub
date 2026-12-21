@@ -849,5 +849,68 @@
   "google_ml_imbalanced": {
     "title": "Google Developers. Machine learning crash course: imbalanced datasets[EB/OL]. Mountain View: Google, 2025.",
     "url": "https://developers.google.com/machine-learning/crash-course/overfitting/imbalanced-datasets"
+  },
+  "dit_2023": {
+    "title": "PEEBLES W, XIE S. Scalable Diffusion Models with Transformers[C]//Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV). Paris: IEEE, 2023: 4195-4205. DOI: 10.1109/ICCV51070.2023.00387."
+  },
+  "3dgs_2023": {
+    "title": "KERBL B, KOPANAS G, LEIMKÜHLER T, et al. 3D Gaussian Splatting for Real-Time Radiance Field Rendering[J]. ACM Transactions on Graphics, 2023, 42(4): 139:1-139:14. DOI: 10.1145/3592433."
+  },
+  "sim2real_2017": {
+    "title": "TOBIN J, FONG R, RAY A, et al. Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World[C]//IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS). Vancouver: IEEE, 2017: 23-30. DOI: 10.1109/IROS.2017.8202133."
+  },
+  "vllm_2023": {
+    "title": "KWON W, LI Z, ZHUANG S, et al. Efficient Memory Management for Large Language Model Serving with PagedAttention[C]//Proceedings of the 29th ACM Symposium on Operating Systems Principles (SOSP). Koblenz: ACM, 2023: 611-626. DOI: 10.1145/3600006.3613165."
+  },
+  "aisec_ipi_2023": {
+    "title": "GRESHAKE K, ABDELNABI S, MISHRA S, et al. Not What You've Signed Up For: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection[C]//Proceedings of the 16th ACM Workshop on Artificial Intelligence and Security (AISec). Copenhagen: ACM, 2023: 79-90. DOI: 10.1145/3605764.3623985."
+  },
+  "swe_bench_2024": {
+    "title": "JIMENEZ C E, YANG J, WETTIG A, et al. SWE-bench: Can Language Models Resolve Real-World GitHub Issues?[C]//International Conference on Learning Representations (ICLR). Vienna: OpenReview, 2024. DOI: 10.48550/arXiv.2310.06770."
+  },
+  "grpo_2024": {
+    "title": "SHAO Z, WANG P, ZHU Q, et al. DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models[R/OL]. arXiv preprint, 2024. DOI: 10.48550/arXiv.2402.03300."
+  },
+  "graphrag_2024": {
+    "title": "EDGE D, TRINH H, CHENG N, et al. From Local to Global: A Graph RAG Approach to Query-Focused Summarization[R/OL]. arXiv preprint, 2024. DOI: 10.48550/arXiv.2404.16130."
+  },
+  "sandbagging_2024": {
+    "title": "VAN DER WEIJ T, HOFSTÄTTER F, JAFFE O, et al. AI Sandbagging: Language Models Can Strategically Underperform on Evaluations[C]//International Conference on Learning Representations (ICLR). Singapore: OpenReview, 2025. DOI: 10.48550/arXiv.2406.07358."
+  },
+  "selfrag_2024": {
+    "title": "ASAI A, WU Z, WANG Y, et al. Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection[C]//International Conference on Learning Representations (ICLR). Vienna: OpenReview, 2024. DOI: 10.48550/arXiv.2310.11511."
+  },
+  "agentic_rag_2025": {
+    "title": "SINGH A, EHTESHAM A, KUMAR S, et al. Agentic Retrieval-Augmented Generation: A Survey on Agentic RAG[R/OL]. arXiv preprint, 2025. DOI: 10.48550/arXiv.2501.09136."
+  },
+  "webarena_2024": {
+    "title": "ZHOU S, XU F F, ZHU H, et al. WebArena: A Realistic Web Environment for Building Autonomous Agents[C]//International Conference on Learning Representations (ICLR). Vienna: OpenReview, 2024. DOI: 10.48550/arXiv.2307.13854."
+  },
+  "sglang_2024": {
+    "title": "ZHENG L, YIN L, XIE Z, et al. SGLang: Efficient Execution of Structured Language Model Programs[C]//Advances in Neural Information Processing Systems (NeurIPS). Vancouver: NeurIPS, 2024. DOI: 10.48550/arXiv.2312.07104."
+  },
+  "anthropic_harness_2025": {
+    "title": "Anthropic. Effective harnesses for long-running agents[EB/OL]. San Francisco: Anthropic, 2025."
+  },
+  "openai_harness_2026": {
+    "title": "OpenAI. Harness engineering: leveraging Codex in an agent-first world[EB/OL]. San Francisco: OpenAI, 2026."
+  },
+  "fowler_harness_2026": {
+    "title": "BÖCKELER B. Harness engineering for coding agent users[EB/OL]. Thoughtworks / Martin Fowler, 2026."
+  },
+  "owasp_agentic_2026": {
+    "title": "OWASP GenAI Security Project. OWASP Top 10 for Agentic Applications 2026[S]. OWASP Foundation, 2026."
+  },
+  "owasp_mcp_2025": {
+    "title": "OWASP GenAI Security Project. OWASP MCP Top 10: Tool Poisoning and Protocol Security Risks[S]. OWASP Foundation, 2025."
+  },
+  "chacon_progit_2014": {
+    "title": "CHACON S, STRAUB B. Pro Git[M]. 2nd ed. New York: Apress, 2014."
+  },
+  "anthropic_caching_2024": {
+    "title": "Anthropic. Prompt caching: technical documentation[EB/OL]. San Francisco: Anthropic, 2024."
+  },
+  "openai_reasoning_2025": {
+    "title": "OpenAI. Reasoning models and reasoning effort guide[EB/OL]. San Francisco: OpenAI, 2025."
   }
 }

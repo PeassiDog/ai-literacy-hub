@@ -1,0 +1,109 @@
+{
+  "version": "2.0.0",
+  "updated": "2026-12-21",
+  "description": "中小学人工智能素养知识图谱 Logo 溯源统一七色视觉标准（唯一权威源，日/夜成套，WCAG AA >= 4.5:1）",
+  "scope": {
+    "enforce_new_book5": true,
+    "enforce_new_plates_from": "W041",
+    "legacy_unification_enabled": true
+  },
+  "logo_dna": {
+    "orbit_a": ["#1D56D8", "#0891B2", "#6345C9"],
+    "orbit_b": ["#D97706", "#0D9488", "#2563EB"]
+  },
+  "wcag_floor": {
+    "normal_text": 4.5,
+    "ui_non_text": 3.0
+  },
+  "roles": {
+    "teal": {
+      "zh": "松石青",
+      "meaning": "小学 · 技能 · 核验通过 / 安全合规",
+      "day": { "main": "#087A6A", "bg": "#ECFBF7", "border": "#9EE2D6", "onMain": "#FFFFFF" },
+      "night": { "main": "#42DFC4", "bg": "#0C2826", "border": "#1D5B53", "onMain": "#080D18" }
+    },
+    "blue": {
+      "zh": "星际蓝",
+      "meaning": "初中 · 知识 · 品牌主色 / 用户输入与提问",
+      "day": { "main": "#1D56D8", "bg": "#EFF6FF", "border": "#B8D4FE", "onMain": "#FFFFFF" },
+      "night": { "main": "#6EA8FE", "bg": "#10223F", "border": "#284F8A", "onMain": "#080D18" }
+    },
+    "purple": {
+      "zh": "深空紫",
+      "meaning": "高中 · 思维 · 推理结构 / 多路协作",
+      "day": { "main": "#6345C9", "bg": "#F5F3FF", "border": "#C9BFFE", "onMain": "#FFFFFF" },
+      "night": { "main": "#B09CFF", "bg": "#1D1838", "border": "#46397D", "onMain": "#080D18" }
+    },
+    "amber": {
+      "zh": "暖琥珀",
+      "meaning": "价值观 · AI 生成结果 / 关键变化焦点",
+      "day": { "main": "#B45309", "text": "#A14A07", "bg": "#FEF7EA", "border": "#F3D098", "onMain": "#FFFFFF" },
+      "night": { "main": "#F8B858", "text": "#F8B858", "bg": "#291E10", "border": "#634518", "onMain": "#080D18" }
+    },
+    "red": {
+      "zh": "警戒朱红",
+      "meaning": "安全红线 / 拦截阻止 / 漏洞攻击 / 常见误区",
+      "day": { "main": "#C82333", "bg": "#FEF2F2", "border": "#FECACA", "onMain": "#FFFFFF" },
+      "night": { "main": "#FB7185", "bg": "#2C1219", "border": "#7F1D3A", "onMain": "#080D18" }
+    },
+    "slate": {
+      "zh": "规则石板灰",
+      "meaning": "人写死的规则 / 外围程序底座 / 次要说明",
+      "day": { "main": "#475569", "ink": "#0F172A", "bg": "#F1F5F9", "border": "#CBD5E1", "onMain": "#FFFFFF" },
+      "night": { "main": "#94A3B8", "ink": "#F1F5F9", "bg": "#182234", "border": "#334155", "onMain": "#080D18" }
+    },
+    "paper": {
+      "zh": "温润纸面底",
+      "meaning": "画布舞台与干净留白（禁用蓝点阵背景）",
+      "day": { "ground": "#FAFBFD", "stage": "#F8FAFC", "card": "#FFFFFF", "line": "#E2E8F0", "track": "#E2E8F0" },
+      "night": { "ground": "#080D18", "stage": "#0C1527", "card": "#111B30", "line": "#1D2B44", "track": "#1E2D47" }
+    }
+  },
+  "css_var_map": {
+    "--p2-teal": "roles.teal.{mode}.main",
+    "--p2-teal-bg": "roles.teal.{mode}.bg",
+    "--p2-teal-bd": "roles.teal.{mode}.border",
+    "--p2-teal-on": "roles.teal.{mode}.onMain",
+    "--p2-blue": "roles.blue.{mode}.main",
+    "--p2-blue-bg": "roles.blue.{mode}.bg",
+    "--p2-blue-bd": "roles.blue.{mode}.border",
+    "--p2-blue-on": "roles.blue.{mode}.onMain",
+    "--p2-purple": "roles.purple.{mode}.main",
+    "--p2-purple-bg": "roles.purple.{mode}.bg",
+    "--p2-purple-bd": "roles.purple.{mode}.border",
+    "--p2-purple-on": "roles.purple.{mode}.onMain",
+    "--p2-amber": "roles.amber.{mode}.main",
+    "--p2-amber-tx": "roles.amber.{mode}.text",
+    "--p2-amber-bg": "roles.amber.{mode}.bg",
+    "--p2-amber-bd": "roles.amber.{mode}.border",
+    "--p2-amber-on": "roles.amber.{mode}.onMain",
+    "--p2-red": "roles.red.{mode}.main",
+    "--p2-red-bg": "roles.red.{mode}.bg",
+    "--p2-red-bd": "roles.red.{mode}.border",
+    "--p2-red-on": "roles.red.{mode}.onMain",
+    "--p2-slate": "roles.slate.{mode}.main",
+    "--p2-ink": "roles.slate.{mode}.ink",
+    "--p2-slate-bg": "roles.slate.{mode}.bg",
+    "--p2-slate-bd": "roles.slate.{mode}.border",
+    "--p2-ground": "roles.paper.{mode}.ground",
+    "--p2-stage": "roles.paper.{mode}.stage",
+    "--p2-card": "roles.paper.{mode}.card",
+    "--p2-line": "roles.paper.{mode}.line",
+    "--p2-track": "roles.paper.{mode}.track"
+  },
+  "deprecated_drift_hexes": [
+    "#1A5CE0", "#1B56D8", "#1C54CB", "#1955CC", "#235ED9", "#2563EB", "#1D4ED8",
+    "#0D9488", "#047857", "#059669", "#087765", "#057462", "#0D8C68",
+    "#6D28D9", "#7C3AED",
+    "#C2630A", "#D97706", "#AD4808", "#B54B08", "#A94408", "#C96215",
+    "#C81E45", "#D93848", "#EDF4FF", "#F9FBFF", "#C4D9F3"
+  ],
+  "interactive_rules": {
+    "no_dot_pattern_in_v2": true,
+    "no_raw_hex_in_b5_svg": true,
+    "max_text_elements_per_state": 36,
+    "min_svg_font_size_px": 12,
+    "require_zero_svg_text_overlap": true,
+    "require_zero_svg_viewbox_clip": true
+  }
+}

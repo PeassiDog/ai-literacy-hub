@@ -1293,7 +1293,9 @@
       "ai_ext_142",
       "ai_ext_143",
       "ai_new_115",
-      "ai_new_116"
+      "ai_new_116",
+      "ai_new_145",
+      "ai_new_148"
     ],
     "cell": "I03h",
     "extra": null,
@@ -3706,7 +3708,9 @@
     "section": "模型与内容生成",
     "terms": [
       "ai_d2_i03_h_009",
-      "ai_ext_051"
+      "ai_ext_051",
+      "ai_new_125",
+      "ai_new_130"
     ],
     "cell": "I03h",
     "extra": null,
@@ -3915,7 +3919,8 @@
     "animation": null,
     "section": "模型与内容生成",
     "terms": [
-      "term-x18"
+      "term-x18",
+      "ai_new_146"
     ],
     "cell": "I03h",
     "extra": null,
@@ -4006,7 +4011,8 @@
       "ai_ext_066",
       "ai_new_013",
       "ai_new_022",
-      "ai_new_084"
+      "ai_new_084",
+      "ai_new_147"
     ],
     "cell": "I03h",
     "extra": {
@@ -4413,7 +4419,9 @@
       "reader-033",
       "ai_ext_070",
       "ai_ext_071",
-      "ai_new_015"
+      "ai_new_015",
+      "ai_new_132",
+      "ai_new_144"
     ],
     "cell": "I03h",
     "extra": null,
@@ -4664,7 +4672,8 @@
     "terms": [
       "ai_ext_040",
       "ai_new_117",
-      "ai_new_118"
+      "ai_new_118",
+      "ai_new_131"
     ],
     "cell": "I03h",
     "extra": null,
@@ -7362,7 +7371,9 @@
       "ai_ext_099",
       "ai_ext_103",
       "ai_new_037",
-      "ai_new_039"
+      "ai_new_039",
+      "ai_new_136",
+      "ai_new_137"
     ],
     "cell": "I06j",
     "extra": null,
@@ -7708,7 +7719,9 @@
       "ai_d3_i06_h_006",
       "ai_d3_i06_h_007",
       "ai_ext_090",
-      "ai_ext_094"
+      "ai_ext_094",
+      "ai_new_126",
+      "ai_new_128"
     ],
     "cell": "I06h",
     "extra": null,
@@ -10674,7 +10687,8 @@
       "ai_d1_i01_j_008",
       "ai_ext_124",
       "ai_new_045",
-      "ai_new_050"
+      "ai_new_050",
+      "ai_new_133"
     ],
     "cell": "I01j",
     "extra": null,
@@ -11303,7 +11317,9 @@
       "ai_new_054",
       "ai_new_055",
       "ai_new_078",
-      "ai_new_119"
+      "ai_new_119",
+      "ai_new_134",
+      "ai_new_143"
     ],
     "cell": "I01h",
     "extra": null,
@@ -11410,7 +11426,8 @@
       "ai_ext_128",
       "ai_ext_129",
       "ai_new_096",
-      "ai_new_094"
+      "ai_new_094",
+      "ai_new_129"
     ],
     "cell": "I01h",
     "extra": null,
@@ -11496,7 +11513,9 @@
     "section": "安全与责任",
     "terms": [
       "ai_new_047",
-      "ai_new_100"
+      "ai_new_100",
+      "ai_new_127",
+      "ai_new_135"
     ],
     "cell": "I08h",
     "extra": null,
@@ -12644,7 +12663,8 @@
       "term-s09",
       "reader-055",
       "term-v4-npu",
-      "term-v4-cpu"
+      "term-v4-cpu",
+      "ai_new_140"
     ],
     "cell": "I04j",
     "extra": {
@@ -14091,7 +14111,8 @@
     "section": "看懂整个系统",
     "terms": [
       "ai_ext_100",
-      "ai_new_114"
+      "ai_new_114",
+      "ai_new_122"
     ],
     "cell": "I10j",
     "extra": null,
@@ -14190,7 +14211,9 @@
     "terms": [
       "ai_ext_102",
       "ai_new_066",
-      "ai_new_103"
+      "ai_new_103",
+      "ai_new_123",
+      "ai_new_124"
     ],
     "cell": "I10j",
     "extra": null,
@@ -14277,7 +14300,8 @@
       "ai_d4_i10_h_002",
       "ai_d4_i10_h_003",
       "ai_d4_i10_h_004",
-      "ai_new_101"
+      "ai_new_101",
+      "ai_new_142"
     ],
     "cell": "I10h",
     "extra": null,
@@ -14467,7 +14491,8 @@
     "animation": null,
     "section": "看懂整个系统",
     "terms": [
-      "ai_ext_151"
+      "ai_ext_151",
+      "ai_new_141"
     ],
     "cell": "I10h",
     "extra": null,
@@ -15025,7 +15050,8 @@
       "ai_d4_i12_j_005",
       "ai_d4_i12_j_006",
       "ai_d4_i12_j_007",
-      "ai_new_074"
+      "ai_new_074",
+      "ai_new_138"
     ],
     "cell": "I12j",
     "extra": null,
@@ -15208,7 +15234,8 @@
     "section": "做出和改进作品",
     "terms": [
       "term-x28",
-      "ai_new_072"
+      "ai_new_072",
+      "ai_new_139"
     ],
     "cell": "I08j",
     "extra": null,
@@ -15491,7 +15518,8 @@
       "ai_new_033",
       "ai_new_079",
       "ai_new_102",
-      "ai_new_113"
+      "ai_new_113",
+      "ai_new_149"
     ],
     "cell": "I12h",
     "extra": null,
