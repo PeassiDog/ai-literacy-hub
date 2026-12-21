@@ -315,7 +315,8 @@ def assemble(data=None, code=None):
         '<script defer src="web/dist/corpus.js" onerror="window.__ATLAS_FAIL__&&window.__ATLAS_FAIL__(\'词条数据包下载中断，请点击重新加载\')"></script>\n'
         '<script defer src="web/dist/app.js" onerror="window.__ATLAS_FAIL__&&window.__ATLAS_FAIL__(\'网页主程序下载中断，请点击重新加载\')"></script>'
     )
-    doc = template.replace('/* STYLES */', css).replace('<!-- BUNDLE_SCRIPTS -->', scripts_tag)
+    boot_stats = f"{len(data['articles']) + len(data['words'])} 个词条与 {data['media'].get('total', 0)} 份原理图解"
+    doc = template.replace('/* BOOT_STATS */', boot_stats).replace('/* STYLES */', css).replace('<!-- BUNDLE_SCRIPTS -->', scripts_tag)
     if re.search(r'https?://|@import|<link\s+|url\(\s*["\x27]?//|fetch\s*\(|XMLHttpRequest|WebSocket', doc, re.I):
         raise ValueError('离线页中出现了外部依赖')
     for m in re.finditer(r'<script[^>]+src=["\']([^"\']+)["\']', doc, re.I):
