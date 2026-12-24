@@ -137,7 +137,7 @@ function entryPage(a,w){
  const chapTip=!w&&typeof chapterBeginnerTip==='function'?(a.id==='u3p-5'?chapterBeginnerTip(1,'entryChapTip'):a.id==='u3h-1'?chapterBeginnerTip(2,'entryChapTip'):''):'';
  const artEn=!w&&typeof enTag==='function'?enTag(a):'';
  let header=chapTip+'<h1>'+headingFor(a)+(artEn?'<span class="titleEn">'+esc(artEn)+'</span>':'')+'</h1><p class="lede">'+linkTerms(a.definition,a,2)+'</p>';
- const c=K[a.cell],d=a.animation?scenes[a.animation]:null;
+ const c=K[a.cell],d=a.animation&&typeof scenes!=='undefined'?scenes[a.animation]:null;
  const ownWordMedia=w?mediaFor(null,w):null;
  if(w&&typeof hasTrialFigure==='function'&&hasTrialFigure(w))return termReading(w,a);
  if(w&&!ownWordMedia&&['plate','pair','scene','text'].includes(w.lens.kind))return termReading(w,a);

@@ -72,7 +72,7 @@ function strokeEdge(o,edge){
  g.restore()
 }
 function paintNetwork(o){
- if(o.regions){paintChapters(o);return}
+ if(o.regions||!o.gfx)return;
  const g=o.gfx;
  g.clearRect(0,0,o.w,o.h);
  for(const line of o.lines)if(line.key!==o.hover)strokeEdge(o,line);
@@ -80,102 +80,3 @@ function paintNetwork(o){
  if(hot)strokeEdge(o,hot)
 }
 
-/* Overview: place the route behind the ten numbered hubs. Each small star
-   has the colour and the actual in-chapter links of the corresponding topic. */
-function locateChapters(o){
- const narrow=o.zones.dataset.fit==='mini';
- if(narrow){o.hubs=[];o.gfx.clearRect(0,0,o.w,o.h);return}
- const root=o.world.getBoundingClientRect(),sx=o.w/Math.max(1,root.width),sy=o.h/Math.max(1,root.height);
- const center=el=>{
-   const r=el.getBoundingClientRect();
-   return {x:(r.x-root.x+r.width*.5)*sx,y:(r.y-root.y+r.height*.5)*sy,r:r.width*sx*.5}
- };
- const orbitScale=clamp(Math.min(o.w*.027,o.h*.048),22,36);
- o.hubs=chapterPoints.map((chapter,i)=>{
-   const button=o.regionalButtons[i],hub=center(button.querySelector('.chapterNo'));
-   const pill=button.getBoundingClientRect();
-   const lane=button.closest('.mapLane').getBoundingClientRect();
-   const pL=(pill.left-root.left)*sx,pR=(pill.right-root.left)*sx,pT=(pill.top-root.top)*sy,pB=(pill.bottom-root.top)*sy;
-   const pcx=(pL+pR)/2,pcy=(pT+pB)/2,hw=(pR-pL)/2+8,hh=(pB-pT)/2+8;
-   const stars=chapter.nodes.map(n=>{
-     let x=hub.x+orbitScale*n.x*1.28,y=hub.y+orbitScale*n.y*.94;
-     if(Math.abs(x-pcx)<hw&&Math.abs(y-pcy)<hh){
-       const dx=x-pcx||.1,dy=y-pcy||(n.y>=0?.1:-.1);
-       const scale=Math.min(hw/Math.abs(dx),hh/Math.abs(dy));
-       if(scale>1&&scale<4){x=pcx+dx*scale;y=pcy+dy*scale}
-       else y=dy>=0?pB+9:pT-9
-     }
-     return {x,y,node:n,ink:o.colors.get(dimensionColor(n.a))}
-   });
-   return {...hub,stars,narrow,slot:i,lane:chapter.lane,color:o.colors.get(chapterColor(i)),
-     pillLeft:pL,pillRight:pR,pillTop:pT,pillBottom:pB,
-     left:(lane.left-root.left)*sx,right:(lane.right-root.left)*sx,bottom:(lane.bottom-root.top)*sy}
- });
- paintChapters(o)
-}
-function routeSegment(o,a,b){
- const g=o.gfx;
- const color=g.createLinearGradient(a.x,a.y,b.x,b.y);
- color.addColorStop(0,a.color);color.addColorStop(1,b.color);
- g.strokeStyle=color;g.lineWidth=1.8;g.lineCap='round';g.globalAlpha=.48;
- g.beginPath();
- if(a.lane===b.lane){
-   g.moveTo(a.x,a.pillBottom+2);
-   const m=(a.pillBottom+b.pillTop)/2;
-   g.bezierCurveTo(a.x,m,b.x,m,b.x,b.pillTop-2);g.stroke();
-   const dx=b.x-a.x,dy=b.pillTop-a.pillBottom;
-   if(dy>22)arrowHead(g,{x:(a.x+b.x)/2,y:m,angle:Math.atan2(dy,dx*.5)},b.color,3.6,3.4)
- }else{
-   const sx=a.pillRight+6,ex=b.pillLeft-8,channel=(sx+ex)/2;
-   g.moveTo(sx,a.y);
-   g.bezierCurveTo(channel,a.y,channel,b.y,ex,b.y);
-   g.stroke();
-   arrowHead(g,{x:ex+2,y:b.y,angle:0},b.color,4.2,3.4)
- }
-}
-function paintChapters(o){
- if(!o.hubs?.length)return;
- const g=o.gfx;
- g.clearRect(0,0,o.w,o.h);g.save();
- const starMap=new Map();
- for(const hub of o.hubs)for(const p of hub.stars)starMap.set(p.node.id,{...p,slot:hub.slot});
- // Subtle cross-chapter knowledge bridges connecting actual linked concepts across constellations
- g.lineWidth=1;
- for(const p of starMap.values()){
-   for(const [targetId] of p.node.edges){
-     const q=starMap.get(targetId);
-     if(!q||q.node.n<=p.node.n||q.slot===p.slot)continue;
-     const hot=Number(o.highlight??-1)===p.slot||Number(o.highlight??-1)===q.slot||o.chapter?.slot===p.slot||o.chapter?.slot===q.slot;
-     if(!hot&&(p.node.n+q.node.n)%4!==0)continue;
-     g.globalAlpha=hot?.20:.032;
-     g.strokeStyle=hot?p.ink:(o.night?'#6488B8':'#7B96BE');
-     const mx=(p.x+q.x)*.5,my=(p.y+q.y)*.5-Math.min(42,Math.abs(q.x-p.x)*.09);
-     g.beginPath();g.moveTo(p.x,p.y);g.quadraticCurveTo(mx,my,q.x,q.y);g.stroke()
-   }
- }
- for(let i=1;i<o.hubs.length;i++)routeSegment(o,o.hubs[i-1],o.hubs[i]);
- for(const {slot,stars,narrow,x,y,color}of o.hubs){
-   if(narrow)continue;
-   const lit=Number(o.highlight??-1)===slot||o.chapter?.slot===slot;
-   // Delicate orbital aura ring around each constellation hub
-   g.globalAlpha=lit?.18:.045;g.strokeStyle=color;g.lineWidth=1;
-   g.setLineDash([3,5]);g.beginPath();g.arc(x,y,lit?54:46,0,Math.PI*2);g.stroke();g.setLineDash([]);
-   g.lineWidth=1;
-   for(const p of stars){
-     g.globalAlpha=lit?.28:.08;g.strokeStyle=p.ink;
-     const links=stars.filter(q=>q.node.n<p.node.n&&p.node.edges.has(q.node.id));
-     g.beginPath();
-     for(const q of links){g.moveTo(p.x,p.y);g.lineTo(q.x,q.y)}
-     if(!links.length){g.moveTo(p.x,p.y);g.lineTo(x,y)}
-     g.stroke()
-   }
-   for(const p of stars){
-     const on=p.node.id===o.starHover;
-     const r=on?5.2:clamp(p.node.a.links.length*.18+1.6,2.1,3.6);
-     if(on||lit){g.globalAlpha=on?.28:.12;inkPath(g,p.x,p.y,r*2.2,p.ink)}
-     g.globalAlpha=lit?.95:.38;inkPath(g,p.x,p.y,r+1,o.surface);
-     g.globalAlpha=on||lit?.92:.36;inkPath(g,p.x,p.y,r,p.ink)
-   }
- }
- g.restore()
-}

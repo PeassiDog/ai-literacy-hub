@@ -28,6 +28,23 @@ function fineFork(n){
  });
  return '<svg class="fork" viewBox="0 0 28 '+100*n+'" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" aria-hidden="true">'+paths.join('')+'</svg>'
 }
+function bindMeridian(){
+ const braid=area.querySelector('.braid');
+ if(!braid)return;
+ const paths=Array.from(braid.querySelectorAll('.pathway'));
+ braid.addEventListener('keydown',e=>{
+   if(e.altKey||e.ctrlKey||e.shiftKey||e.metaKey||e.isComposing||e.defaultPrevented)return;
+   const target=e.target.closest('button'),row=target?.closest('.pathway');
+   if(!row)return;
+   let x=Array.prototype.indexOf.call(row.children,target),y=paths.indexOf(row);
+   if(e.key==='ArrowLeft')x--;else if(e.key==='ArrowRight')x++;
+   else if(e.key==='ArrowDown')y++;else if(e.key==='ArrowUp')y--;
+   else if(e.key==='Home')x=0;else if(e.key==='End')x=row.children.length-1;else return;
+   e.preventDefault();
+   const next=paths[y]?.children[x];if(!next)return;
+   next.focus({preventScroll:true});next.scrollIntoView({block:'nearest',inline:'nearest'})
+ })
+}
 function meridian(){
  const stages=stageLabels.map((s,i)=>btn('level:'+(i+1),s+'阶段'+icon('go',14),'stageHead')).join('');
  const groups=dimNames.map((name,j)=>{

@@ -1,6 +1,5 @@
 /* Three-class teaching example. Match log-spectral patterns using a monotone alignment.
    The score averages cosine similarity along the alignment with a small penalty for stretched rows. */
-const voiceWaves=SIGNAL_DATA;
 const decodeTrack=s=>{const a=Uint8Array.from(atob(s.bins),c=>c.charCodeAt(0));return Array.from({length:s.frames},(_,i)=>a.slice(i*s.q,(i+1)*s.q))};
 function compareTracks(a,b,alignment){
  const cost=Array.from({length:a.length+1},()=>new Float64Array(b.length+1).fill(Infinity));
@@ -23,6 +22,8 @@ function compareTracks(a,b,alignment){
  }
  return 1-cost[a.length][b.length]/lengths[a.length][b.length]
 }
+function analyseSignals(){
+const voiceWaves=takeData("signals");
 const templates=voiceWaves.filter(t=>!t.speed&&t.voice===0).map(t=>({...t,track:decodeTrack(t)}));
 const examples=voiceWaves.filter(t=>t.speed).map(s=>{
  const track=decodeTrack(s),alignment=templates.map(()=>[]);let scores=templates.map((t,j)=>compareTracks(track,t.track,alignment[j]));
@@ -31,4 +32,7 @@ const examples=voiceWaves.filter(t=>t.speed).map(s=>{
 });
 // Keep the audible clips after the internal cross-checks, in display order.
 examples.sort((a,b)=>Number(!!a.audio)-Number(!!b.audio)||['你好','谢谢','再见','早安'].indexOf(a.word)-['你好','谢谢','再见','早安'].indexOf(b.word));
-let activeSignal=3;
+return {examples,templates,voiceWaves}
+}
+let voiceData,activeSignal=3;
+function signals(){return voiceData||(voiceData=analyseSignals())}

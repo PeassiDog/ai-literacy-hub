@@ -1,5 +1,11 @@
 /* A few pairs have a quantity, a common picture, or an order worth putting
    directly into the search result. Never add a third unrelated suggestion. */
+// The fitted curves and the two recorded waveforms are the only examples
+// that rely on the underlying laboratory data. All other diagrams are local SVG.
+function usesTrialData(result){
+ const id=result?.comparisonId;
+ return id===12||id===22||id===34
+}
 function comparePicture(id){
  const trip=triplets.find(t=>t[3]===id),keys=trip?trip[0]:comparisons[id-1]?.slice(0,2);
  if(!keys)return '';
@@ -42,7 +48,7 @@ function comparePicture(id){
    return lines('面对同一笔外卖订单的两种判断',['分类',boxIcon(false),'步行 / 骑手 / 专车三选一'],['回归',boxIcon(true),'估算送达时间 22 分钟'])
  }
  if(id===12){
-   const {ys,fit,zig,constant,error}=curves;
+   const {ys,fit,zig,constant,error}=diagramSamples.curves;
    const dot=(x,y)=>'<circle r="2" cx="'+r2(x)+'" cy="'+r2(y)+'" fill="currentColor" opacity=".68"/>';
    const X=t=>4+8*t,Y=v=>4+(v-94)*.185;
    const plots=[()=>constant,fit,zig].map((fn,j)=>{
@@ -135,7 +141,7 @@ function comparePicture(id){
    return example('沙滩寻宝实测 10 件物品（4 枚金币、6 个瓶盖）。一网捞起 5 件，其中 3 枚是真金币。',keys.map((k,i)=>'<div class="metricSense"><span>'+desc[k]+'</span>'+meter(k,...data[k],'var(--tone-'+i+')')+'</div>').join(''))
  }
  if(id===22||id===34){
-   const src=voiceWaves.find(s=>s.audio&&s.word==='你好');
+   const src=signals().voiceWaves.find(s=>s.audio&&s.word==='你好');
    const wave='<svg class="tinyWave" viewBox="0 0 80 24" role="img" aria-label="晴天，声音">'+Array.from({length:40},(_,j)=>{
      const h=Math.max(1,10*Math.max(...src.peaks.slice(4*j,4*j+4))/255);
      return '<path d="M'+(1+2*j)+' '+r2(12-h)+'v'+r2(h*2)+'" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>'

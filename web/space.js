@@ -1,24 +1,13 @@
-/* Each star in the ten chapter constellations is an actual article.
-   x and y are local to the chapter badge. Lanes come from the corpus. */
-const homeCoordinates=DATA.chapters.flatMap(({name,lane},group)=>{
- const members=articles.filter(a=>a.section===name);
- return members.map(({id},i)=>{
-   const r=1.13+Math.sqrt((i+.5)/members.length)*1.21;
-   const angle=(group*.67+i*2.39996323);
-   return {id,group,lane,x:r*Math.cos(angle),y:r*Math.sin(angle)}
- })
-});
-const universeByID=new Map(homeCoordinates.map((point,n)=>{
- const a=U[point.id],edges=new Map(a.links.map(link=>[link[0],link]));
- return [a.id,{...point,n,a,edges}]
+// The ten chapter groups and all relationships share the same article objects.
+const universeByID=new Map(articles.map((a,n)=>{
+ const node={id:a.id,group:sections.indexOf(a.section),n,a};
+ onceField(node,'edges',()=>new Map(a.links.map(link=>[link[0],link])));
+ return [a.id,node]
 }));
 const chapterPoints=DATA.chapters.map(({name,lane,guide},slot)=>{
  const nodes=Array.from(universeByID.values()).filter(n=>n.group===slot);
  return {slot,label:name,lane,guide,nodes}
 });
-const mapLanes=[...new Set(chapterPoints.map(c=>c.lane))].map(name=>({
- name,chapters:chapterPoints.filter(c=>c.lane===name)
-}));
 const routes=new Map();
 function shortestJourney(from,to){
  if(!universeByID.has(from)||!universeByID.has(to))return [];
@@ -27,6 +16,7 @@ function shortestJourney(from,to){
    for(const [id,prefix] of found){
      for(const [key] of clusterChoices(U[id]))if(!found.has(key))found.set(key,[...prefix,key])
    }
+   if(routes.size>=8)routes.delete(routes.keys().next().value);
    routes.set(from,found)
  }
  return routes.get(from).get(to)||[]
@@ -52,7 +42,7 @@ function zoomAt(o,c,anchor,p,k){
 function mapTransform(o){
  const {cam:c,w,h}=o;
  const x=w*(.5-(.5+c.x)*c.k),y=h*(.5-(.5+c.y)*c.k);
- o.world.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+c.k+')';
+ o.world.style.transform=c.k===1&&!x&&!y?'none':'translate('+x+'px,'+y+'px) scale('+c.k+')';
  o.wrapper.querySelector('.mapMinus').disabled=c.k<=.72;
  o.wrapper.querySelector('.mapPlus').disabled=c.k>=3.6
 }

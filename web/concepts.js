@@ -127,7 +127,7 @@ function clueText(s){
      .replace(/(怎么知道自己|知道自己|怎么做|要怎么|怎么|该怎么|什么叫|是什么|能否|这个词|那种|难道|这件|有时候|怎么回事|请问|请教|机器到底|有没有|为什么|说的是|有句话|原来是|怎么理解)/g,' ')
     .replace(/[的地得了着们我它他们你您呀呢吗吧啊么耶哎]/g,'')
 }
-function* constructContext(){
+function normalizedContext(){
  // Keep one searchable stream and a compact field table. Only score the
  // fragments in the current question. Adjacent fields never share a word.
  const all=[],names=new Map(),parts=[],weights=[],ids=[],short=new Map();
@@ -149,9 +149,9 @@ function* constructContext(){
    }
    append(row,t,w*.84)
  };
- let seq=0;
+
  for(const v of variants){
-   if(++seq%35===0)yield;
+
    const row=topic(v.name);
    mention(row,norm(v.name),1.4);
    for(const line of v.ways)append(row,line,1.08);
@@ -161,7 +161,7 @@ function* constructContext(){
    }
  }
  for(const w of words){
-   if(++seq%78===0)yield;
+
    const row=topic(w.name);mention(row,norm(w.name),1.5);
    for(const k of w.a)mention(row,norm(k),1.1);
    append(row,w.d,.82);append(row,w.illustration,.69)
@@ -172,20 +172,31 @@ function* constructContext(){
     append(row,a.mechanism,.46);append(row,a.check,.65);append(row,a.answer,.47);
     for(const k of a.example)append(row,k,.47)
  }
- yield;
+
  const stream=clueText(parts.join('\x01'));
+ return {stream,ids,weights,short:[...short],terms:all.map(r=>r.name)}
+}
+function constructContext(){
+ const {stream,ids,weights,terms,short:keys}=prepared?.context||normalizedContext();
+ const short=new Map(keys),groups=new Map();
+ const all=terms.map((name,id)=>{
+   const row={name,id,groups:[],_rules:null};
+   groups.set(name,row);return row
+ });
+ for(const v of variants)groups.get(v.name).groups.push(...v.pairs);
  const owners=new Uint16Array(stream.length);
  let start=0;
- for(let j=0;j<parts.length;j++){
-   const end=j===parts.length-1?stream.length:stream.indexOf('\x01',start);
+ for(let j=0;j<ids.length;j++){
+   const end=j===ids.length-1?stream.length:stream.indexOf('\x01',start);
    owners.fill(j,start,end);start=end+1
  }
+ const positions=phrasePositions(stream);
  const recent=new Map(),maxWeight=new Float32Array(all.length);
  function forText(k,accept){
    if(k.length<2||k.length>7||k.includes(' '))return;
-   for(let a=stream.indexOf(k);a!==-1;a=stream.indexOf(k,a+1)){
-     const i=owners[a];accept(ids[i],weights[i])
-   }
+   positions(k,offset=>{
+     const i=owners[offset];accept(ids[i],weights[i])
+   })
  }
  function get(k){
     if(recent.has(k))return recent.get(k);
@@ -208,7 +219,7 @@ function* constructContext(){
     const items=active.map(i=>{const a=maxWeight[i]*mod;maxWeight[i]=0;return [i,a]});
     const idf=Math.min(5.1,Math.log(1+(all.length+.5)/(items.length+.5)))*(tag?.89:1);
     const result=items.length?{items,idf,key:k}:null;
-    if(recent.size>=6600)recent.delete(recent.keys().next().value);
+    if(recent.size>=800)recent.delete(recent.keys().next().value);
     recent.set(k,result);return result
  }
  return contextIndex={dict:{get},all}
@@ -221,34 +232,7 @@ function phraseRules(row){
    return all
  }))
 }
-let contextIterator=null;
-function constructSlice(budget=Infinity){
- if(contextIndex)return;
- if(contextIterator==null)contextIterator=constructContext();
- let limit=performance.now()+budget;
- do{
-   for(let i=0;i<5;i++)if(contextIterator.next().done){contextIterator=null;return}
- }while(performance.now()<limit)
-}
-function semanticIndex(){
- if(!contextIndex)constructSlice();return contextIndex
-}
-let lookupInProgress=false;
-function prepareLookup(){
- if(lookupInProgress||document.hidden)return;
- lookupInProgress=true;
- const idle=typeof requestIdleCallback==='function'?requestIdleCallback:fn=>setTimeout(fn,20);
- const step=deadline=>{
-   if(document.hidden){lookupInProgress=false;return}
-   const budget=deadline?Math.min(3,Math.max(.7,deadline.timeRemaining()*.65)):2;
-   if(!termIndex)promptMatches('','');
-   else if(!contextIndex)constructSlice(budget);
-   else if(!reverseIndex)buildReverse(budget);
-   else if(!neighboursByGram)languageMap(budget);
-   if(!neighboursByGram||!reverseIndex||!contextIndex)idle(step);else lookupInProgress=false
- };
- step()
-}
+function semanticIndex(){return contextIndex||constructContext()}
 function contextFind(sentence,rank){
  if(sentence.length<5||sentence.length>71||!/[一-龥]/.test(sentence)||!/[^\x00-\x7f]/.test(sentence))return;
  const topical=entrySignals.test(sentence);

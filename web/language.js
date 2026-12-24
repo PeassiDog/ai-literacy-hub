@@ -8,12 +8,16 @@ function modernize(input){
 }
 // A question about permission, access or data quality is distinct from the tool it mentions.
 const specificIntent=new Set(['群体差异','数据清洗','声波波形','语音助手','误差分析','原型设计','原型与试用','用户反馈','图形处理器','知识库','最少收集','数据的去向','反馈回路','内容凭证','反例','授权范围','设备待机','人脸识别','图文对应','个性化学习','能耗比较','补充背景','条件判断','资源复用','过程记录','设备共享','有损压缩','草图表达','验收条件','观察需求','信息来源','时效性','漏报','个人隐私','安全退出','数据安全','最少收集','作业诚信','考试规则','申诉与纠错','作品权利与署名','贡献声明','能力依赖','位置隐私','辅助阅读','无障碍阅读','数字鸿沟','数据标签','位置编码','任务依赖','内容凭证','目标检测','最近邻','可用性验证','试点与推广','数字与分母','环境成本核算','召回率','精确率','数据清洗','数据增强','图生图','下一词元预测','有效反馈','数据泄漏','单项对照','知识产权','数据泄漏','分类与回归','过拟合','行业转型与就业结构','数据标注','多模态模型','明确数量','计算耗电','数据流','数字与分母','系统的组成','预期与实际','微调','开源许可','训练集、验证集与测试集','置信度与校准','上下文窗口','深度伪造','推荐排序与传播']);
-const variants=DATA.language.map(([name,says,rules])=>({
+const variants=prepared?.variants||DATA.language.map(([name,says,rules])=>({
  name,ways:says.split(' ').map(modernize),pairs:rules.split(' ').filter(Boolean).map(s=>s.split('+').map(a=>a.split('/').map(modernize).sort((a,b)=>b.length-a.length)))
 }));
 const stopChunks=new Set(('一个 什么 个什 个是 是一 不是 为什 是什 为什么 怎么 怎么样 是不是 知道 判断一下 如何 哪些 能不 有什 时候 可以 没有 电脑 电脑怎 学校 帮我 帮忙 我想 这是 其实 我们 就能 能否 已经 我的 的话 为什么 怎么做 不一 能不能 哪个 这样 这样做 不一样 问题 机器 ai 人工 人工智能 工智 智能 这个 情况 哪种 时候 这件 哪一 那个 哪几 哪几个 几个 做什 同学 一下 觉得 不同 有人 是说 到底 需要 一样 还是 想问 告诉 的意 点什 一起').split(' '));
-function grams(s){
+function gramText(s){
  s=s.replace(/(这个|那个|一下|有没有|好不|这是|你能|小孩|一件|应该|什么|帮助|怎么|怎样|哪里|如何|为什么|到底|为啥|我想|是什么|能不能|请问|咋样|能做|看起来|能否|有什么用|会不会|东西|时候|不能|可以|可能|有什么|的意思|给我|这些|给它|一个|哪种|同一个|同样|起来|能用|好用|用来|我要|是要|老师|知道自己|怎样才能|办法|一种|问题|电脑|用的|一段|有点|有的|要是|跟我|同学|还是|是个|能帮|标题|好像|他能|每次|我用|叫做|叫啥)/g,' ');
+ return s
+}
+function grams(s){
+ s=gramText(s);
  const set=new Set();
  for(let n=2;n<=3;n++){
    for(let j=0;j<=s.length-n;j++){
@@ -22,27 +26,56 @@ function grams(s){
  }
  return set
 }
-let neighboursByGram;
-let termIterator=null,reverseIterator=null;
-function languageMap(budget=Infinity){
- if(neighboursByGram)return neighboursByGram;
- if(termIterator==null)termIterator=languageEntries();
- const limit=performance.now()+budget;
- do{if(termIterator.next().done){termIterator=null;break}}while(performance.now()<limit);
- return neighboursByGram
+// Narrow candidates by the first two UTF-16 code units. Offsets in each bin
+// are in ascending source order. startsWith performs the full equality test.
+function phrasePositions(stream){
+ const heads=new Uint32Array(32768);
+ const next=new Uint32Array(stream.length);
+ function slot(a,b){return (a*251+b)&32767}
+ for(let i=stream.length-2;i>=0;i--){
+   const key=slot(stream.charCodeAt(i),stream.charCodeAt(i+1));
+   next[i]=heads[key];heads[key]=i+1
+ }
+ return (text,visit)=>{
+   const key=slot(text.charCodeAt(0),text.charCodeAt(1));
+   for(let off=heads[key]-1;off>=0;off=next[off]-1){
+     if(stream.startsWith(text,off))visit(off)
+   }
+ }
 }
-function* languageEntries(){
- const map=new Map(),local=new Map();
+// Sorted owner IDs keep original ranking order without one array per n-gram.
+function phraseStream(lines,ownerKeys){
+ const stream=lines.join('\u0001'),owners=new Uint16Array(stream.length);
+ let pos=0;
+ for(let id=0;id<lines.length;id++){
+   const end=pos+lines[id].length;owners.fill(id,pos,end);pos=end+1
+ }
+ const positions=phrasePositions(stream);
+ const cache=new Map();
+ return {get(k){
+   if(cache.has(k))return cache.get(k);
+   const hits=[];let previous=-1;
+   positions(k,off=>{
+     const id=owners[off];if(id===previous)return;
+     hits.push(ownerKeys?ownerKeys[id]:id);previous=id
+   });
+   if(cache.size>=512)cache.delete(cache.keys().next().value);
+   const value=hits.length?hits:null;cache.set(k,value);return value
+ }}
+}
+let neighboursByGram;
+function normalizedWays(){
+ const source=new Map();
  for(const {name,ways} of variants){
-   if(!local.has(name))local.set(name,new Set());
-   const parts=local.get(name);
-   for(const line of [name,...ways])for(const g of grams(line))parts.add(g);
-   yield;
+   if(!source.has(name))source.set(name,[]);
+   const parts=source.get(name);
+   for(const s of [name,...ways])parts.push(gramText(s))
  }
- for(const [name,hints] of local)for(const g of hints){
-    const row=map.get(g)||[];row.push(name);map.set(g,row)
- }
- return neighboursByGram=map
+ return [Array.from(source.values(),rows=>rows.join(' ')),[...source.keys()]]
+}
+function languageMap(){
+ if(neighboursByGram)return neighboursByGram;
+ return neighboursByGram=phraseStream(...(prepared?.ways||normalizedWays()))
 }
 // Reverse dictionary. Retrieve with the user's own words without generating a response.
 // Only the strongest independent matches survive. A common two-character fragment
@@ -53,37 +86,26 @@ function contentChars(text){
    .replace(/(?:请问|是什么意思|什么意思|说的是|知道|怎么样|以前看到|叫什么|叫什么名字|什么东西|指的是|到底|这是什么|这个词|怎么理解|能不能|这个|可以|哪些|什么|怎样|怎么|有关|如何|是不是|为什么|有没有|会不会|电脑|计算机|机器|人工智能|一种|这样|时候|可能|应该|要不要|到底|能否)/g,'')
    .replace(/[的地得了着是这就把又也来给让到吗呢呀啊吧啦它我你他她们]/g,'').replace(/ai/g,'')
 }
-function buildReverse(budget=Infinity){
- if(reverseIndex)return reverseIndex;
- if(reverseIterator==null)reverseIterator=reverseEntries();
- const limit=performance.now()+budget;
- do{if(reverseIterator.next().done){reverseIterator=null;break}}while(performance.now()<limit);
- return reverseIndex
-}
-function* reverseEntries(){
- const source=[],post=new Map();
+function normalizedDefinitions(){
+ const source=[];
  const add=(name,s,kind)=>{
-   const doc=contentChars(s);if(doc.length<4)return;
-   const seq=source.length;source.push({name,doc,kind});
-   const distinct=new Set();
-   for(let i=0;i<doc.length-1;i++){
-     const g=doc.slice(i,i+2);
-     if(distinct.has(g)||stopChunks.has(g)||!/[\u3400-\u9fff]/.test(g))continue;
-     distinct.add(g);
-     let li=post.get(g);if(!li)post.set(g,li=[]);li.push(seq)
-   }
+   const doc=contentChars(s);if(doc.length>=4)source.push({name,doc,kind})
  };
  for(const w of words){
    add(w.name,w.d,2);
    if(w.d.includes(w.name))add(w.name,w.d.replaceAll(w.name,''),2);
    if(w.illustration)add(w.name,w.illustration,1);
-   yield;
  }
  for(const a of articles){
    add(a.title,a.definition,1);
    add(a.title,a.question+'。'+a.mechanism,0);
-   yield;
  }
+ return source
+}
+function buildReverse(){
+ if(reverseIndex)return reverseIndex;
+ const source=prepared?.reverse||normalizedDefinitions();
+ const post=phraseStream(source.map(row=>row.doc));
  return reverseIndex={source,post}
 }
 function reverseFind(q,rank){
@@ -91,8 +113,10 @@ function reverseFind(q,rank){
  if(core.length<4||!/[一-龥]/.test(core))return;
  const {source,post}=buildReverse(),hits=new Map(),gramsSeen=new Set();
  for(let j=0;j<core.length-1;j++){
-   const g=core.slice(j,j+2),list=post.get(g);
-   if(!list||list.length>100||gramsSeen.has(g))continue;
+   const g=core.slice(j,j+2);
+   if(gramsSeen.has(g)||stopChunks.has(g)||!/[\u3400-\u9fff]/.test(g))continue;
+   const list=post.get(g);
+   if(!list||list.length>100)continue;
    gramsSeen.add(g);
    for(const index of list){
      let h=hits.get(index);if(!h)hits.set(index,h={total:0,distinct:0,covered:0,span:0,long:0,last:-8});

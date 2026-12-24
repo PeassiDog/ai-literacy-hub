@@ -11,7 +11,7 @@ function goHistory(delta,fallback){
  window.addEventListener('popstate',onPop,{once:true});
  try{history.go(delta)}catch{done();fallback?.()}
 }
-const openSurface=()=>!!orbitView?.peek||pop.open||$('#mapPanel').open||document.body.classList.contains('drawer');
+const openSurface=()=>$('#choicePanel').open||!!orbitView?.chapter?.mobileMap||!!orbitView?.peek||pop.open||$('#mapPanel').open||document.body.classList.contains('drawer');
 function trackLayer(name,detail=null){
  if(revivingLayer)return;
  if(layerClosing){layerClosing.next={name,detail};return}
@@ -27,7 +27,9 @@ function trackLayer(name,detail=null){
  }catch{}
 }
 function retireLayer(){
+ if($('#choicePanel').open){retireChoices();return}
  if(document.body.classList.contains('drawer')){drawer(false);return}
+ if(orbitView?.chapter?.mobileMap&&!pop.open&&!$('#mapPanel').open){toggleMobileMap(false,true);return}
  if(orbitView?.peek)retirePaper();
  if(pop.open)closeFigure();
  if($('#mapPanel').open)$('#mapPanel').close()
@@ -41,7 +43,8 @@ function dismissLayer(){
 }
 function layerMove(state){
  if(layerClosing?.depth===state.depth&&!state.layer){
-   const next=layerClosing.next;layerClosing=null;
+   const {next,after}=layerClosing;layerClosing=null;
+   if(after)after();
    if(next&&openSurface())trackLayer(next.name,next.detail);
    return true
  }
@@ -58,7 +61,9 @@ function layerMove(state){
  try{
    if(name==='movie'&&$('#player')&&!pop.open)enlarge();
    if(name==='art'&&$('.artbook')&&!pop.open)enlargeArt();
-   if(name==='drawer'&&small())drawer(true);
+   if(name==='drawer')drawer(true);
+   if(name==='picker'&&typeof openChoicePanel==='function')openChoicePanel(detail.type);
+   if(name==='chapterContents')toggleMobileMap(true,true);
    if(name==='group'&&!$('#mapPanel').open)showGroup(detail.id,detail.focus);
    if(name==='links'&&!$('#mapPanel').open)allNeighbours();
    if(name==='trail'&&!$('#mapPanel').open)showTrail(!!detail?.bridge);
@@ -82,13 +87,13 @@ function focusReader(){
 }
 // These steps actually contain the requested observation, not just a related example.
 // Never let a preview for a new term overwrite a paused point in the full article.
-const exampleCues=Object.fromEntries(words.filter(w=>w.lens?.step).map(w=>[w.name,w.lens.step]));
+
 let previewCue=-1,restoringFilm=null;
 function currentFilm(){
  return page==='read'&&$('#player')?{time:movieTime,cover,signal:activeSignal,cue:previewCue}:null
 }
 function setFilmStart(d,state){
- const cue=glossary?.unit===article.id?exampleCues[glossary.name]-1:-1;
+ const cue=glossary?.unit===article.id?glossary.lens?.step-1:-1;
  previewCue=Number.isInteger(cue)&&cue>=0&&cue<d.steps.length?cue:-1;
  if(restoringFilm&&Number.isFinite(restoringFilm.time)&&typeof restoringFilm.cover==='boolean'){
    state=restoringFilm;

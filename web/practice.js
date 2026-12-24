@@ -3,29 +3,20 @@ const experiments=new Map(),attempts=new Map();
 function adjust(id,title,name,min,max,step,start,render,choices=null){
  experiments.set(id,{id,title,name,min,max,step,start,render,choices})
 }
-function practice(a){
- const spec=experiments.get(a.id);if(!spec)return '';
- const {title,name,min,max,step,start,choices,render}=spec;
- const v=attempts.get(a.id)??start,frame=render(v);
- const extra=a.id==='u9j-8'?ballotPanel():null;
- const variant=a.id==='u9j-8'?knnState.show:false;
- const slider=choices?'<div class="variantRow" role="group" aria-label="'+name+'">'+choices.map((s,i)=>btn('variant:'+i,esc(s),'variant','','aria-pressed="'+(v===i)+'"')).join('')+'</div>':'<input class="labInput" type="range" aria-label="'+name+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'" style="--rate:'+((v-min)/(max-min)*100)+'%">';
- return '<details class="labFold"><summary>'+icon('sliders',19)+'<span>试一试</span><b>'+(a.id==='u9j-8'&&variant?'多看几个邻居，判断会变吗':title)+'</b>'+icon('down',16)+'</summary>'+(extra?.controls||'')+
-  '<div class="workbench" data-task="'+a.id+'"'+(extra&&variant?' hidden':'')+'><svg class="labImage" viewBox="0 0 600 254" aria-hidden="true">'+frame.graph+'</svg>'+
-  '<div class="labOptions"><div><label>'+name+'</label><output>'+frame.display+'</output>'+ib('resetLab','reset','恢复初始值','labReset',17)+'</div>'+slider+'<p class="experimentCaption" role="status">'+frame.answer+'</p></div></div>'+(extra?.panel||'')+'</details>'
-}
-
-function renderPracticeStandalone(a){
+function lessonExperiment(a,standalone){
  const spec=a&&experiments.get(a.id);if(!spec)return '';
  const {title,name,min,max,step,start,choices,render}=spec;
  const v=attempts.get(a.id)??start,frame=render(v);
  const extra=a.id==='u9j-8'?ballotPanel():null;
  const variant=a.id==='u9j-8'?knnState.show:false;
  const slider=choices?'<div class="variantRow" role="group" aria-label="'+name+'">'+choices.map((s,i)=>btn('variant:'+i,esc(s),'variant','','aria-pressed="'+(v===i)+'"')).join('')+'</div>':'<input class="labInput" type="range" aria-label="'+name+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'" style="--rate:'+((v-min)/(max-min)*100)+'%">';
- return '<div class="trialFig practiceStandalone" data-palette="v2"><div class="trialHead"><span class="trialBadge">主课互动实验</span><h3>'+esc(title)+'</h3><p class="trialLead">拖动滑块或切换方案，实时观察参数变化带来的结果差异。</p></div>'+(extra?.controls||'')+
-  '<div class="workbench" data-task="'+a.id+'"'+(extra&&variant?' hidden':'')+'><svg class="labImage" viewBox="0 0 600 254" aria-hidden="true">'+frame.graph+'</svg>'+
-  '<div class="labOptions"><div><label>'+name+'</label><output>'+frame.display+'</output>'+ib('resetLab','reset','恢复初始值','labReset',17)+'</div>'+slider+'<p class="experimentCaption" role="status">'+frame.answer+'</p></div></div>'+(extra?.panel||'')+'</div>'
+ const panel='<div class="workbench" data-task="'+a.id+'"'+(extra&&variant?' hidden':'')+'><svg class="labImage" viewBox="0 0 600 254" aria-hidden="true">'+frame.graph+'</svg>'+
+  '<div class="labOptions"><div><label>'+name+'</label><output>'+frame.display+'</output>'+ib('resetLab','reset','恢复初始值','labReset',17)+'</div>'+slider+'<p class="experimentCaption" role="status">'+frame.answer+'</p></div></div>'+(extra?.panel||'');
+ if(standalone)return '<div class="trialFig practiceStandalone" data-palette="v2"><div class="trialHead"><span class="trialBadge">主课互动实验</span><h3>'+esc(title)+'</h3><p class="trialLead">拖动滑块或切换方案，实时观察参数变化带来的结果差异。</p></div>'+(extra?.controls||'')+panel+'</div>';
+ return '<details class="labFold"><summary>'+icon('sliders',19)+'<span>试一试</span><b>'+(a.id==='u9j-8'&&variant?'多看几个邻居，判断会变吗':title)+'</b>'+icon('down',16)+'</summary>'+(extra?.controls||'')+panel+'</details>'
 }
+const practice=a=>lessonExperiment(a,false);
+const renderPracticeStandalone=a=>lessonExperiment(a,true);
 function listPracticeLabs(){
  return Array.from(experiments.values()).map(spec=>({id:spec.id,title:spec.title,name:spec.name,hasChoices:!!spec.choices,article:U[spec.id]||null}))
 }
@@ -46,7 +37,7 @@ function showTrial(root,v,button=false){
  const s=root.querySelector('input');
  if(s){s.value=z;s.style.setProperty('--rate',(z-e.min)/(e.max-e.min)*100+'%')}
  root.querySelectorAll('.variant').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===z)));
- saveTrials();if(button)appear(graph)
+ saveTrials();if(button){appear(graph);settleItem(out,1)}
 }
 function saveTrials(){
  clearTimeout(saveTrials.timer);
@@ -235,3 +226,11 @@ adjust('u10j-6','下游翻档核查多花多久，省下的 30 分钟会被全�
  const delta=taskSaving(30,v);
  return tactic(v+' 分钟',dualBar(['写稿少用',30,'30 分钟'],['核查多用',v,v+' 分钟'],60,C.cyan,C.amber),'30 − '+v+' = '+String(delta).replace('-','−')+'。<b>'+(delta===0?'用时打平':delta>0?'净省 '+delta+' 分钟':'反多花 '+(-delta)+' 分钟')+'</b>。')
 });
+
+for(const [k,v] of Object.entries(recall('experiments',{}))){
+ const spec=experiments.get(k);
+ if(spec&&Number.isFinite(v)&&v>=spec.min&&v<=spec.max){
+   const step=(v-spec.min)/spec.step;
+   if(Math.abs(step-Math.round(step))<1e-7)attempts.set(k,v)
+ }
+}

@@ -207,7 +207,6 @@ function wire(x,y,u,v,q,c=C.cyan){
 function cardText(x,y,w,s,c=C.ink,size=24,edge=C.grid,h=63){
  return box(x-w/2,y-h/2,w,h,C.card,13,edge,1.3)+tx(x,y+size*.34,s,size,c,570)
 }
-function limits(l,r,q){return mix(l,r,clamp(q))}
 function plotLine(points,c,w=3){return path(points.map(([x,y],k)=>(k?'L':'M')+r2(x)+' '+r2(y)).join(''),c,w)}
 function later(a,i){return a[Math.min(i,a.length-1)]}
 
@@ -350,11 +349,6 @@ exhibit('features','图像特征 · 换掉背景后，偷懒只看背景色的�
  },0,5.0)
 // Explicit features for this classroom calculation. Search in the book uses
 // a separate lexical index. No pretrained language model is implied here.
-function contextState(i,p){
- const add=i<=1?0:i===2?Math.round(30*seg(p,.05,.56)):30;
- const dropped=i<3?0:i===3?clamp(Math.floor((p-.105)/.012)+1,0,20):20;
- return {add,dropped,count:90+add-dropped}
-}
 exhibit('window','上下文窗口 · 超出容量上限时，最早的内容会被挤出视野',
  '固定视窗 装入九十词 新来塞不下 挤出开头规则 开头成灰雾',
  ['模型一次能同时看清的文字上限是一扇 100 词元的固定玻璃视窗。','先装入 90 个词元，最前面橙色卡片写着按日期排序的要求，右侧只剩 10 格空位。','再新加 30 个词元，总量涨到 120 个，直接撞上视窗右边界塞不下了。','视窗只能留住最近的 100 词元：整条对话左移，最左侧的橙色排序规则被推出窗外灰雾里。','再让它按日期排序时，视窗里已找不到开头那张橙卡，必须重新提醒才能生效。'],
@@ -616,7 +610,6 @@ function stem(x,y,u,v,q,c=C.cyan){
  if(q>0)h+='<path d="'+d+'" pathLength="1" fill="none" stroke="'+c+'" stroke-width="2.8" stroke-dasharray="1" stroke-dashoffset="'+(1-r2(q))+'"/>';
  return h
 }
-const speechTrials=()=>examples.filter(x=>x.audio);
 /* 工具衔接与对照：出游小助手三环串联（青城山错听成青岛 → 查错天气 → 错推雨衣 → 回溯定错纠偏） */
 exhibit('pipeline','工具衔接与误差传递 · 前一环听错地名，顺着链条放大成错穿衣建议',
  '说出目的地 听错地名 查错天气 倒查定位 更正重跑',
@@ -926,39 +919,6 @@ function flowerBallot(k){
     petal:test[2],sepal:test[1]}
 }
 const nearState=(v=4)=>({toA:Math.abs(v-3),toB:Math.abs(v-6),win:v<4.5?'甲':v>4.5?'乙':'同样近'});
-function neighbourPanel(i,p){
-   const k=[0,1,3,5,5][i],row=flowerBallot(k||1);
-   const last=i===0?0:i===1?0:Math.sqrt(flowerBallot(i===2?1:i===3?3:5).limit);
-   const t=seg(p,.06,.62),d=k?mix(last,Math.sqrt(row.limit),t):0;
-   const x=197,y=152,r=42;
-   let g='';
-   for(let delta=-3;delta<=3;delta++){
-       const X=x+delta*r,Y=y-delta*r;
-       g+=ln(X,y-3.17*r,X,y+3.17*r,C.grid,1.3,.93)+ln(x-3.12*r,Y,x+3.12*r,Y,C.grid,1.3,.92);
-       if(delta%2===0)g+=tx(X,313,row.petal+delta,21,C.sub,540)+tx(44,Y+8,row.sepal+delta,21,C.sub,540)
-   }
-   if(k){
-      g+=circ(x,y,d*r+1,C.cyan,.068)+circ(x,y,d*r+1,'none',1,C.cyan,2);
-   }
-   row.list.forEach((v,j)=>{
-      const a=x+v.dx*r,b=y-v.dy*r,yes=k&&Math.sqrt(v.squared)<=d+.001,c=v.kind==='甲'?C.cyan:C.purple;
-      if(yes)g+=ln(x,y,a,b,c,2.2,.88,'5 5');
-      g+=v.kind==='甲'?circ(a,b,9.1,c,!k||yes?1:.3):box(a-9,b-9,18,18,c,2,'none',0,!k||yes?1:.3)
-   });
-   g+=put(shape('M0 -13L13 0L0 13L-13 0Z',C.ink,C.base,2),x,y);
-   g+='<text x="180" y="141" font-size="21" fill="'+C.ink+'" font-weight="625" text-anchor="end" paint-order="stroke" stroke="'+C.stage+'" stroke-width="6" stroke-linejoin="round">待猜</text>';
-   g+=tx(514,36,'横轴　花瓣长',24,C.sub,560)+tx(514,78,'纵轴　萼片宽',24,C.sub,560);
-   g+=circ(429,125,9,C.cyan)+tag(475,133,'甲种',C.cyan,23)+box(552,116,18,18,C.purple,2)+tag(612,133,'乙种',C.purple,23);
-   g+=ln(386,164,667,164,C.grid);
-   if(!k){
-      g+=tag(521,217,'待猜的鸢尾花',C.ink,25)+tag(521,263,'花瓣长 '+row.petal+' 毫米',C.cyan,24)+tag(521,301,'萼片宽 '+row.sepal+' 毫米',C.ink,24)
-   }else if(i===4){
-      g+=tag(523,210,'看 1 株 → 乙',C.amber,25)+tag(523,256,'看 3 株 → 甲',C.cyan,25)+tag(523,303,'看 5 株 → 甲',C.cyan,25)
-   }else{
-      g+=tag(524,210,'最近的 '+k+' 株',C.ink,25)+fade(tag(523,258,'甲 '+row.a+' 票　乙 '+row.b+' 票',C.ink,25)+tag(524,305,'猜'+row.guess,row.guess==='甲'?C.cyan:C.purple,28),seg(p,.62,.81))
-   }
-   return g
-}
 /* 最近邻：水果摊脆苹果 vs 香梨二维甜度与脆度邻居投票（彻底告别鸢尾花） */
 exhibit('near','最近邻 · 按甜度与脆度请最近 K 颗水果投票',
  '果盘定位 看最近1颗 看最近3颗 看最近5颗 核对真品种',
@@ -1075,7 +1035,6 @@ function blockAverage(values,size){
 }
 const tempHourly=[21,22,24,25, 27,30,36,31, 29,28,27,26, 24,23,22,21];
 const tempBlocks=blockAverage(tempHourly,4);
-const soundDetail=tempHourly,soundBlocks=tempBlocks;
 exhibit('compress','数据流与有损压缩 · 每四小时只存均值会抹平正午高温尖峰',
  '16小时实测 分成四组 只存均值 展开难复原 高温峰丢失',
  ['校园气象站连续 16 小时逐时记录操场气温，正午 13 点冲到了 36 度高温尖峰。','为节省传输流量，把相邻每 4 小时的温度划成一组，一共分成 4 组。','每组只上传 1 个平均值（16 个数缩成 4 个数，省下四分之三流量）。','展开画回曲线时无法反推原值：27、30、36、31 的均值是 31，四小时全是 31 的均值也是 31。','把原橙色曲线叠上来对比可见：正午 36 度高温预警尖峰被彻底压平丢失。'],
@@ -1189,7 +1148,6 @@ function tokenVectorBadge(label,vec,x,y,c,active=false){
  return g
 }
 const attentionShare=[[18,10,72],[76,10,14]];
-const tokenVectors=[[0.85,0.35,0.92,0.40],[0.30,0.75,0.28,0.62],[0.42,0.88,0.34,0.95]];
 storyboard('attention',(i,p,steps)=>{
  const shift=i===4?seg(p,.06,.45):0;
  const values=attentionShare[0].map((n,j)=>mix(n,attentionShare[1][j],shift));
@@ -1849,7 +1807,7 @@ function recordedPresenter(x,y,t,detail){
 }
 storyboard('deepfake',(i,p,steps)=>{
  let g=box(6,2,319,315,C.card,13,C.grid,1.7)+recordedPresenter(166,93,i<2?p:.12,i===1);
- g+=ln(25,194,305,194,C.grid,2)+microform(examples[3],33,222,268,17,C.blue,74);
+ g+=ln(25,194,305,194,C.grid,2)+microform(signals().examples[3],33,222,268,17,C.blue,74);
  g+=tx(165,270,'某校通知停课',22,C.ink,605)+tx(165,300,'改线上收费培训',22,C.red,630);
  if(i===0||i===1){
    const anchors=i?['边缘光影','口型与眨眼异常','发音节奏']:['少量照片','几秒录音','合成视频'];

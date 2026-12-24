@@ -4,7 +4,7 @@
             Right Centered Editorial Reader (720px unified measure),
             zero modal cages, zero triple header stacking, zero occluded arrows. */
 
-function chapterLocation(){
+function chapterLocation(fresh=false){
  const c=orbitView?.chapter;
  if(!c)return null;
  return {
@@ -13,8 +13,8 @@ function chapterLocation(){
    full:!!c.full,
    mobileMap:!!c.mobileMap,
    origin:c.origin,
-   scroll:c.stage?.querySelector('.clusterScroll')?.scrollTop||0,
-   lensScroll:c.stage?.querySelector('.conceptLensBody')?.scrollTop||0
+   scroll:fresh?0:c.stage?.querySelector('.clusterScroll')?.scrollTop||0,
+   lensScroll:fresh?0:c.stage?.querySelector('.conceptLensBody')?.scrollTop||0
  }
 }
 
@@ -24,34 +24,14 @@ function restoreChapter(saved){
  const c=orbitView.chapter;if(!c)return;
  if(saved.origin&&typeof saved.origin.all==='boolean')c.origin=saved.origin;
  if(saved.full){c.full=true;c.stage.querySelector('.chapterCard')?.classList.add('fullReader')}
- if(saved.mobileMap){c.mobileMap=true;c.stage.querySelector('.chapterCard')?.classList.add('mobileMapOpen')}
+ if(saved.mobileMap&&touchDesk.matches)toggleMobileMap(true,true)
  const sc=c.stage.querySelector('.clusterScroll'),ls=c.stage.querySelector('.conceptLensBody');
  if(sc)sc.scrollTop=Math.max(0,Number(saved.scroll)||0);
  if(ls)ls.scrollTop=Math.max(0,Number(saved.lensScroll)||0);
  drawClusterEdges(orbitView)
 }
 
-function chapterBands(){
- return mapLanes.map(({name,chapters})=>{
-   const cut=name.indexOf('：');
-   const head=cut>0?'<h2><span>'+esc(name.slice(0,cut))+'</span>'+esc(name.slice(cut+1))+'</h2>':'<h2>'+esc(name)+'</h2>';
-   const buttons=chapters.map(({label,slot,nodes,guide})=>{
-     const mark=chapterColor(slot);
-     const dimCounts=dimNames.map(dn=>[dn,nodes.filter(n=>K[n.a.cell].dimension_name===dn).length]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
-     const dimension=dimCounts.length===1?dimCounts[0][0]:dimCounts.slice(0,2).map(x=>x[0]).join('·')+(dimCounts.length>2?'等':'');
-     const readCount=typeof visitedArticles!=='undefined'?nodes.filter(n=>visitedArticles.has(n.id)).length:0;
-     const progTag=readCount>0?'<span class="chapProg">已看 '+readCount+'/'+nodes.length+'</span>':'';
-     const title='<i class="chapterNo">'+shortIndex(slot+1)+'</i><span class="chapterName"><b>'+esc(label)+'</b>'+
-       '<span class="chapterSummary">'+esc(guide)+'</span>'+
-       '<small><i></i>'+esc(dimension)+'<span>·</span>'+nodes.length+' 篇'+progTag+'</small></span>'+icon('go',16);
-     return btn('mapSection:'+slot,title,'sectionPoint','','data-group="'+slot+'" style="'+mapInk(mark)+
-       '" aria-description="'+esc(guide)+'" aria-expanded="false"')
-   }).join('');
-   return '<section class="mapLane" style="--lanes:'+chapters.length+';'+mapInk(chapterColor(chapters[0].slot))+'">'+head+buttons+'</section>'
- }).join('')
-}
-
-function stopLensFilm(){pause();pauseAllMedia();if(typeof stopNarration==='function')stopNarration()}
+function stopLensFilm(){releaseReadingPoint();pause();silence();playerSight?.disconnect();pauseAllMedia();if(orbitView?.chapter?.stage)releaseMedia(orbitView.chapter.stage)}
 
 function chapterCrossSlots(slot,focusId=''){
  const group=chapterPoints[slot];if(!group)return new Set();
@@ -67,7 +47,7 @@ function chapterCrossSlots(slot,focusId=''){
  return set
 }
 
-function renderSplitReader(o){
+function renderSplitReader(o,lens=null){
  const c=o?.chapter;if(!c)return '';
  const id=c.selectedId,a=id&&U[id];
  if(!a)return '';
@@ -78,27 +58,53 @@ function renderSplitReader(o){
  const st=K[a.cell].stage;
  const starred=saved.has(a.id);
  const fullLabel=c.full?'显示左侧地图':'全屏阅读';
+ const turn=(dest,dir)=>dest?btn('turnLesson:'+dest.id,icon(dir==='prev'?'back':'go',18),'pageTurn '+dir,dest.a.title,'aria-keyshortcuts="'+(dir==='prev'?'ArrowLeft':'ArrowRight')+'"'):
+   '<span class="turnEnd" aria-hidden="true">'+icon(dir==='prev'?'back':'go',18)+'</span>';
+ const neighbors='<div class="pageTurns">'+turn(group.nodes[idx-2],'prev')+turn(group.nodes[idx],'next')+'</div>';
+ const meta='<i></i>第 '+(c.slot+1)+' 章<span class="lensChapName"> · '+esc(group.label)+'</span> · '+idx+'/'+group.nodes.length+' · <em>'+esc(st)+'</em>';
+ const content='<article class="entryPage splitEntry" style="--hue:'+dimensionColor(a)+'" data-page="'+a.id+'">'+entryPage(a,null)+'</article>';
+ if(lens){
+   // Keep the navigation, keyboard focus and scroller. Only the ends of a
+   // chapter change a turn button into a noninteractive end stop.
+   const badge=lens.querySelector('.lensMeta'),turns=lens.querySelector('.pageTurns');
+   badge.style.cssText=mapInk(dimensionColor(a));badge.innerHTML=meta;
+   const updateTurn=(el,node,dir)=>{
+     if(!node||el.tagName!=='BUTTON'){el.outerHTML=turn(node,dir);return}
+     el.dataset.act='turnLesson:'+node.id;el.title=node.a.title;el.setAttribute('aria-label',node.a.title)
+   };
+   updateTurn(turns.firstElementChild,group.nodes[idx-2],'prev');
+   updateTurn(turns.lastElementChild,group.nodes[idx],'next');
+   const pin=lens.querySelector('.lensStar');
+   pin.dataset.act='lensStar:'+a.id;
+   pin.title=starred?'移出收藏':'收藏本篇';pin.setAttribute('aria-label',pin.title);
+   pin.setAttribute('aria-pressed',String(starred));pin.classList.toggle('starred',starred);
+   pin.querySelector('svg').toggleAttribute('data-active',starred);
+   const scroller=lens.querySelector('.conceptLensBody');
+   cancelFx(scroller);scroller.scrollTop=0;scroller.innerHTML=content;
+   return
+ }
  const top='<div class="lensTop">'+
    '<div class="lensMetaRow">'+
    btn('closeSection',icon('back',15)+'<span>总地图</span>','mobileHomeBtn','返回十章总地图')+
-   btn('toggleMobileMap',icon('atom',15)+'<span>'+(c.mobileMap?'收起地图':'本章地图')+'</span>','mobileMapBtn')+
-   '<span class="lensMeta" style="'+mapInk(dimensionColor(a))+'"><i></i>第 '+(c.slot+1)+' 章<span class="lensChapName"> · '+esc(group.label)+'</span> · '+idx+'/'+group.nodes.length+' · <em>'+esc(st)+'</em></span></div>'+
-   '<div class="lensTopBtns">'+
-   ib('copyLink','copy','复制本页链接','lensStar',17)+
-   ib('lensStar:'+a.id,'mark',starred?'移出收藏':'收藏本篇','lensStar'+(starred?' starred':''),18,starred)+
+   btn('toggleMobileMap',icon('list',16)+'<span>'+(c.mobileMap?'收起地图':'本章地图')+'</span>','mobileMapBtn','','aria-controls="chapterContents" aria-expanded="'+c.mobileMap+'"')+
+   '<span class="lensMeta" style="'+mapInk(dimensionColor(a))+'">'+meta+'</span></div>'+
+   '<div class="lensTopBtns">'+neighbors+
+   ib('copyLink','copy','复制本页链接','copyBtn',17)+
+   ib('lensStar:'+a.id,'mark',starred?'移出收藏':'收藏本篇','lensStar'+(starred?' starred':''),18,starred).replace('<button','<button aria-pressed="'+starred+'"')+
    btn('toggleFullReader',icon(c.full?'back':'expand',15)+'<span>'+fullLabel+'</span>','lensFold fullReadToggle',fullLabel)+
    '</div></div>';
- return top+'<div class="conceptLensBody"><article class="entryPage splitEntry" style="--hue:'+dimensionColor(a)+'" data-page="'+a.id+'">'+entryPage(a,null)+'</article></div>'
+ return top+'<div class="conceptLensBody">'+content+'</div>'
 }
 
 function mountSplitPlayer(stage){
+ if(stage)trackReadingPosition(stage);
  const player=stage?.querySelector('#player');
  if(player){paint(true);watchVisibility(player)}
  stage?.querySelectorAll('.mediaPlate').forEach(bindMediaPlate);
  if(article?.id==='u3j-8'&&stage?.querySelector('.writeGrid'))setupInk();
 }
 
-function syncClusterHighlight(o){
+function syncClusterHighlight(o,draw=true){
  const c=o?.chapter;if(!c?.stage)return;
  const focusId=c.selectedId||'';
  const focusNode=focusId?universeByID.get(focusId):null;
@@ -109,20 +115,22 @@ function syncClusterHighlight(o){
    const rel=focusNode?.edges.get(id);
    el.classList.toggle('isSelected',isSelected);
    el.classList.toggle('isNeighbor',!!rel);
-   el.setAttribute('aria-pressed',String(isSelected));
+   if(el.getAttribute('aria-pressed')!==String(isSelected))el.setAttribute('aria-pressed',String(isSelected));
    const sub=el.querySelector('.nodeSubRow');
    if(sub){
+     const old=sub.dataset.state;
      if(isSelected){
-       sub.textContent='当前正在看';
+       if(old!=='current')sub.textContent='当前正在看';
        sub.dataset.state='current'
      }else if(rel){
        const prefix=rel[1]==='before'?'← 前置 · ':rel[1]==='next'?'→ 下一步 · ':'⇄ 对比 · ';
-       sub.textContent=prefix+rel[4];
+       if(sub.textContent!==prefix+rel[4])sub.textContent=prefix+rel[4];
        sub.dataset.state=rel[1]
      }else{
-       sub.textContent='';
+       if(old!=='idle')sub.textContent='';
        sub.dataset.state='idle'
      }
+     if(draw&&old&&old!=='current'&&isSelected)settleItem(el.querySelector('.nodeSerial'));
      if(typeof visitedArticles!=='undefined')el.classList.toggle('isVisited',visitedArticles.has(id));
    }
    if(rel){
@@ -136,7 +144,7 @@ function syncClusterHighlight(o){
    const s=+b.dataset.slot;
    b.classList.toggle('hasBridge',s!==c.slot&&cross.has(s))
  });
- drawClusterEdges(o)
+ if(draw)drawClusterEdges(o)
 }
 
 /* Calm zero-occlusion vertical causal rail:
@@ -150,8 +158,11 @@ function drawClusterEdges(o=orbitView){
  const rect=canvas.getBoundingClientRect();
  const w=Math.round(canvas.scrollWidth||rect.width),h=Math.round(canvas.scrollHeight||rect.height);
  if(w<40||h<40)return;
- svg.setAttribute('viewBox','0 0 '+w+' '+h);
- svg.style.width=w+'px';svg.style.height=h+'px';
+ const dimensions='0 0 '+w+' '+h;
+ if(svg.getAttribute('viewBox')!==dimensions){
+   svg.setAttribute('viewBox',dimensions);
+   svg.style.width=w+'px';svg.style.height=h+'px'
+ }
  const group=chapterPoints[c.slot];
  const nodeRects=new Map();
  const nodeIdx=new Map();
@@ -241,8 +252,8 @@ function drawClusterEdges(o=orbitView){
      }
    }
  });
- svg.innerHTML=pathsHtml;
- verbs.innerHTML=''
+ if(c.connections!==pathsHtml){svg.innerHTML=pathsHtml;c.connections=pathsHtml}
+ if(verbs.firstChild)verbs.replaceChildren()
 }
 
 function chapterBeginnerTip(slot,extra=''){
@@ -290,11 +301,11 @@ function buildChapterStageHTML(o){
  const hasConcept=!!(c.selectedId&&U[c.selectedId]);
  return '<div class="chapterCard hasConcept'+(c.full?' fullReader':'')+(c.mobileMap?' mobileMapOpen':'')+'" role="region" aria-label="第 '+(slot+1)+' 章 '+esc(group.label)+'" style="'+mapInk(chapterColor(slot))+'">'+
    '<div class="stageBody">'+
-   '<aside class="clusterRail" aria-label="本章知识地图">'+
+   '<aside id="chapterContents" class="clusterRail" aria-label="本章知识地图">'+
    '<div class="railChapHead">'+
    '<div class="railTopRow">'+
    btn('closeSection',icon('back',14)+'<span>返回十章总地图</span>','railBackBtn','返回十章总地图')+
-   '<span class="railChapCount">'+esc(group.lane.split('：')[0])+' · '+group.nodes.length+' 篇</span></div>'+
+   '<span class="railChapCount">'+esc(group.lane.split('：')[0])+' · '+group.nodes.length+' 篇</span>'+ib('toggleMobileMap','close','收起地图','mapSheetClose',18)+'</div>'+
    '<div class="railChapTitle"><i class="railChapNo">'+shortIndex(slot+1)+'</i><h2>'+esc(group.label)+'</h2></div>'+
    '<p class="railChapGuide">'+esc(group.guide)+'</p>'+
    chapterBeginnerTip(slot)+
@@ -312,10 +323,23 @@ function buildChapterStageHTML(o){
 }
 
 function wireChapterStage(o,stage){
- stage.querySelector('.clusterScroll')?.addEventListener('scroll',()=>saveCamera(o),{passive:true});
+ stage.addEventListener('scroll',e=>{
+   if(e.target.classList?.contains('clusterScroll'))saveCamera(o)
+ },{capture:true,passive:true});
+ stage.addEventListener('click',e=>{
+   if(e.target.classList?.contains('stageBody')&&o.chapter?.mobileMap)toggleMobileMap(false)
+ })
 }
 
 function openMapSection(slot,restoring=false,selectedId=''){
+ const groupAt=chapterPoints[slot];
+ const targetId=selectedId&&groupAt?.nodes.some(n=>n.id===selectedId)?selectedId:groupAt?.nodes[0]?.id;
+ const need=Atlas.lesson(targetId);
+ if(!Atlas.contains(need)){
+   const el=orbitView?.regionalButtons?.[slot];
+   return Atlas.navigate(need,()=>openMapSection(slot,restoring,selectedId),el)
+ }
+ Atlas.supersede();
  const o=orbitView,group=chapterPoints[slot];if(!o||!group)return;
  if(typeof hideTip==='function')hideTip();
  if(o.peek)retirePaper();
@@ -323,18 +347,18 @@ function openMapSection(slot,restoring=false,selectedId=''){
  if(!restoring)push();
  stopLensFilm();
  clearPointer(o);stopFlight(o);finishBounce(o);
- const origin=o.chapter?.origin||{all:o.regions,cam:{...o.cam},guide:o.guide};
+ const origin=o.chapter?.origin||{all:o.regions,cam:{...o.cam},scroll:o.viewport.scrollTop||o.host.scrollTop};
  const focus=o.chapter?.focus||document.activeElement;
  const stage=o.chapter?.stage||document.createElement('section');
  stage.className='chapterStage';
  const validSel=(selectedId&&U[selectedId]&&universeByID.get(selectedId)?.group===slot)?selectedId:group.nodes[0].id;
  o.chapter={slot,selectedId:validSel,hoverId:'',full:false,mobileMap:false,stage,origin,focus,resizeObs:o.chapter?.resizeObs||null};
  article=U[validSel];glossary=null;section=article.section;remember('current',article.id);
- o.guide=false;
  o.starHover=validSel;
  stage.innerHTML=buildChapterStageHTML(o);
  if(first){
    wireChapterStage(o,stage);
+   if(origin.scroll&&o.wrapper.classList.contains('mobilePanorama'))o.host.scrollTop=0;
    o.host.append(stage);
    o.wrapper.classList.add('groupList','chapterFocus');
    const ro=new ResizeObserver(()=>{if(orbitView===o&&o.chapter?.stage===stage){drawClusterEdges(o);if(stage.querySelector('#player'))paint(true)}});
@@ -343,16 +367,20 @@ function openMapSection(slot,restoring=false,selectedId=''){
  }
  if(!o.regions){o.departOverview={...o.cam};o.cam=frameTopic()}
  setRegionMode(o,true);
- syncClusterHighlight(o);
- mountSplitPlayer(stage);
+ syncClusterHighlight(o,false);
  updateHeader();
- const selBtn=stage.querySelector('.clusterNode[data-node="'+validSel+'"]');
- selBtn?.scrollIntoView({block:'nearest',behavior:'instant'});
- stage.querySelector('.stageChapDot.isCurrent')?.scrollIntoView({inline:'center',block:'nearest',behavior:'instant'});
+ mountSplitPlayer(stage);
+ // The initial ResizeObserver already measures the rail once layout is done.
+ // For chapter changes it keeps its existing size, so measure on demand.
+ if(!first)drawClusterEdges(o);
+ if(validSel!==group.nodes[0].id){
+   const selected=stage.querySelector('.clusterNode.isSelected');
+   selected?.scrollIntoView({block:'nearest',behavior:'instant'})
+ }
  if(!restoring){
-   saveRoute();
+   saveRoute(validSel===group.nodes[0].id);
    const lens=stage.querySelector('.conceptLens');
-   if(lens&&!lowMotion.matches)arrive(lens,4,transitions.change)
+   revealLesson(lens,1)
  }
 }
 
@@ -367,23 +395,29 @@ function selectChapterConcept(o=orbitView,key='',pushHistory=true){
    if(c.mobileMap)toggleMobileMap(false);
    return
  }
+ const direction=article.order<=U[key].order?1:-1;
  if(pushHistory)push();
  stopLensFilm();
+ if(c.mobileMap)toggleMobileMap(false,true,true);
  c.selectedId=key;c.hoverId='';c.mobileMap=false;
  o.starHover=key;
  article=U[key];glossary=null;section=article.section;remember('current',article.id);
  const card=c.stage.querySelector('.chapterCard');
  card?.classList.remove('mobileMapOpen');
  const lens=c.stage.querySelector('.conceptLens');
- lens.innerHTML=renderSplitReader(o);
- const body=lens.querySelector('.conceptLensBody');
- if(body)body.scrollTop=0;
+ renderSplitReader(o,lens);
  mountSplitPlayer(c.stage);
- arrive(lens,4,transitions.change);
+ revealLesson(lens,direction);
  const btnEl=c.stage.querySelector('.clusterNode[data-node="'+key+'"]');
- btnEl?.scrollIntoView({block:'nearest',behavior:lowMotion.matches?'instant':'smooth'});
  syncClusterHighlight(o);
- paintChapters(o);
+ if(!touchDesk.matches&&!c.full&&btnEl){
+   const rail=btnEl.closest('.clusterScroll'),box=btnEl.getBoundingClientRect(),clip=rail?.getBoundingClientRect();
+   if(clip&&(box.bottom>clip.bottom-4||box.top<clip.top+4)){
+     const gap=box.top<clip.top?box.top-clip.top-6:box.bottom-clip.bottom+6;
+     rail.scrollBy({top:gap,behavior:!canMove()||Math.abs(gap)>clip.height*.55?'instant':'smooth'})
+   }
+ }
+
  updateHeader();
  if(pushHistory)saveRoute();else syncRoute()
 }
@@ -392,41 +426,66 @@ function toggleFullReader(){
  const c=orbitView?.chapter;if(!c?.stage)return;
  c.full=!c.full;
  const card=c.stage.querySelector('.chapterCard');
- card?.classList.toggle('fullReader',c.full);
+ const body=card.querySelector('.conceptLensBody'),entry=body.querySelector('.entryPage');
+ const start=canMove()&&entry?entry.getBoundingClientRect().left:null;
+ cancelFx(body);card.classList.toggle('fullReader',c.full);
+ if(start!=null){
+   const dx=start-entry.getBoundingClientRect().left;
+   if(Math.abs(dx)>1)tween(body,{transform:'translateX('+dx+'px)'},{transform:'none'},transitions.travel)
+ }
  const btnEl=c.stage.querySelector('.fullReadToggle');
  if(btnEl){
    const label=c.full?'显示左侧地图':'全屏阅读';
    btnEl.innerHTML=icon(c.full?'back':'expand',15)+'<span>'+label+'</span>';
-   btnEl.setAttribute('aria-label',label);btnEl.title=label
+   btnEl.setAttribute('aria-label',label);btnEl.title=label;settleItem(btnEl.querySelector('.ico'))
  }
- setTimeout(()=>{drawClusterEdges(orbitView);if(c.stage.querySelector('#player'))paint(true)},180);
+ requestAnimationFrame(()=>{if(orbitView?.chapter!==c)return;drawClusterEdges(orbitView);if(c.stage.querySelector('#player'))paint(true)});
  syncRoute()
 }
 
-function toggleMobileMap(force){
- const c=orbitView?.chapter;if(!c?.stage)return;
- c.mobileMap=typeof force==='boolean'?force:!c.mobileMap;
- c.stage.querySelector('.chapterCard')?.classList.toggle('mobileMapOpen',c.mobileMap);
- const b=c.stage.querySelector('.mobileMapBtn span');
- if(b)b.textContent=c.mobileMap?'收起地图':'本章地图';
- if(c.mobileMap)setTimeout(()=>drawClusterEdges(orbitView),60)
-}
-
-function toggleLensStar(id){
- if(!U[id])return;
- star(id);
- const b=orbitView?.chapter?.stage?.querySelector('.lensStar');
- if(b){
-   const on=saved.has(id);
-   b.classList.toggle('starred',on);
-   b.setAttribute('aria-pressed',String(on));
-   b.setAttribute('aria-label',on?'移出收藏':'收藏本篇');
-   b.title=b.getAttribute('aria-label');
-   b.innerHTML=icon('mark',18,on);
-   settleItem(b.firstElementChild)
+const touchDesk=matchMedia('(max-width:820px)');
+function toggleMobileMap(force,restoring=false,selection=false){
+ const o=orbitView,c=o?.chapter;if(!c?.stage)return;
+ const next=typeof force==='boolean'?force:!c.mobileMap;
+ if(next&&!touchDesk.matches)return;
+ if(!next&&!restoring&&history.state?.layer?.name==='chapterContents'){dismissLayer();return}
+ if(next&&!restoring&&!c.mobileMap)trackLayer('chapterContents');
+ c.mobileMap=next;
+ const stage=c.stage,btn=stage.querySelector('.mobileMapBtn'),sheet=stage.querySelector('.clusterRail');
+ const card=stage.querySelector('.chapterCard');
+ // Choosing a lesson transfers attention directly to its new heading. A
+ // dismissed sheet without a selection can instead travel back to its button.
+ const leave=!selection&&!next&&touchDesk.matches&&canMove()&&card.classList.contains('mobileMapOpen');
+ card.classList.toggle('mapLeaving',leave);
+ card.classList.toggle('mobileMapOpen',next);
+ sheet.inert=leave;
+ if(next)enterSheet(sheet);
+ else if(leave)exitSheet(sheet,()=>{sheet.inert=false;card.classList.remove('mapLeaving')});
+ else cancelFx(sheet);
+ if(btn){
+   btn.querySelector('span').textContent=next?'收起地图':'本章地图';
+   btn.setAttribute('aria-expanded',String(next));
+   if(!restoring)settleItem(btn.querySelector('svg'))
+ }
+ if(next){
+   sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');
+   stage.querySelector('.conceptLens').inert=true;
+   requestAnimationFrame(()=>{
+     if(orbitView?.chapter!==c||!c.mobileMap)return;
+     drawClusterEdges(o);
+     const chosen=sheet.querySelector('.clusterNode.isSelected');
+     chosen?.scrollIntoView({block:'nearest',behavior:'instant'});
+     chosen?.focus({preventScroll:true})
+   })
+ }else{
+   sheet.removeAttribute('role');sheet.removeAttribute('aria-modal');
+   stage.querySelector('.conceptLens').inert=false;
+   if(touchDesk.matches)btn?.focus({preventScroll:true})
  }
 }
-
+touchDesk.addEventListener('change',e=>{
+ if(!e.matches&&orbitView?.chapter?.mobileMap)toggleMobileMap(false)
+});
 function closeChapterStage(o=orbitView,toPanorama=true){
  const c=o?.chapter;if(!c)return;
  if(c.full&&!toPanorama){toggleFullReader();return}
@@ -442,14 +501,18 @@ function retireChapter(o,quiet=false){
  if(typeof hideTip==='function')hideTip();
  stopLensFilm();
  c.resizeObs?.disconnect();
- o.chapter=null;o.starHover=null;
+ cancelFx(c.stage.querySelector(".clusterRail"));
+ o.chapter=null;o.starHover=null;presentDesk();
  o.wrapper.classList.remove('groupList','chapterFocus');
  c.stage.inert=true;c.stage.style.pointerEvents='none';
  if(quiet){c.stage.remove();return}
- tween(c.stage,{opacity:1},{opacity:0},transitions.fast,()=>c.stage.remove());
- o.cam=restorePose(o,c.origin.cam);o.guide=!!c.origin.guide;
+ c.stage.remove()
+ o.cam=restorePose(o,c.origin.cam);
  setRegionMode(o,true);
- paintChapters(o);
+ const backList=o.wrapper.classList.contains('mobilePanorama')?o.host:o.viewport;
+ backList.scrollTop=c.origin.scroll||0;
+ settleItem(o.regionalButtons[c.slot]?.querySelector('.chapterStamp'))
+
  if(c.focus?.isConnected&&c.focus.offsetWidth)c.focus.focus({preventScroll:true});
  else o.host.focus({preventScroll:true})
 }

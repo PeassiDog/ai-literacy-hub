@@ -1,8 +1,6 @@
 /* R. A. Fisher. Iris [Dataset]. UCI, DOI 10.24432/C56C76. CC BY 4.0. Units changed to mm, classes 0-2. */
 const irisMM=[[51,35,14,2,0],[49,30,14,2,0],[47,32,13,2,0],[46,31,15,2,0],[50,36,14,2,0],[54,39,17,4,0],[46,34,14,3,0],[50,34,15,2,0],[44,29,14,2,0],[49,31,15,1,0],[54,37,15,2,0],[48,34,16,2,0],[48,30,14,1,0],[43,30,11,1,0],[58,40,12,2,0],[57,44,15,4,0],[54,39,13,4,0],[51,35,14,3,0],[57,38,17,3,0],[51,38,15,3,0],[54,34,17,2,0],[51,37,15,4,0],[46,36,10,2,0],[51,33,17,5,0],[48,34,19,2,0],[50,30,16,2,0],[50,34,16,4,0],[52,35,15,2,0],[52,34,14,2,0],[47,32,16,2,0],[48,31,16,2,0],[54,34,15,4,0],[52,41,15,1,0],[55,42,14,2,0],[49,31,15,2,0],[50,32,12,2,0],[55,35,13,2,0],[49,36,14,1,0],[44,30,13,2,0],[51,34,15,2,0],[50,35,13,3,0],[45,23,13,3,0],[44,32,13,2,0],[50,35,16,6,0],[51,38,19,4,0],[48,30,14,3,0],[51,38,16,2,0],[46,32,14,2,0],[53,37,15,2,0],[50,33,14,2,0],[70,32,47,14,1],[64,32,45,15,1],[69,31,49,15,1],[55,23,40,13,1],[65,28,46,15,1],[57,28,45,13,1],[63,33,47,16,1],[49,24,33,10,1],[66,29,46,13,1],[52,27,39,14,1],[50,20,35,10,1],[59,30,42,15,1],[60,22,40,10,1],[61,29,47,14,1],[56,29,36,13,1],[67,31,44,14,1],[56,30,45,15,1],[58,27,41,10,1],[62,22,45,15,1],[56,25,39,11,1],[59,32,48,18,1],[61,28,40,13,1],[63,25,49,15,1],[61,28,47,12,1],[64,29,43,13,1],[66,30,44,14,1],[68,28,48,14,1],[67,30,50,17,1],[60,29,45,15,1],[57,26,35,10,1],[55,24,38,11,1],[55,24,37,10,1],[58,27,39,12,1],[60,27,51,16,1],[54,30,45,15,1],[60,34,45,16,1],[67,31,47,15,1],[63,23,44,13,1],[56,30,41,13,1],[55,25,40,13,1],[55,26,44,12,1],[61,30,46,14,1],[58,26,40,12,1],[50,23,33,10,1],[56,27,42,13,1],[57,30,42,12,1],[57,29,42,13,1],[62,29,43,13,1],[51,25,30,11,1],[57,28,41,13,1],[63,33,60,25,2],[58,27,51,19,2],[71,30,59,21,2],[63,29,56,18,2],[65,30,58,22,2],[76,30,66,21,2],[49,25,45,17,2],[73,29,63,18,2],[67,25,58,18,2],[72,36,61,25,2],[65,32,51,20,2],[64,27,53,19,2],[68,30,55,21,2],[57,25,50,20,2],[58,28,51,24,2],[64,32,53,23,2],[65,30,55,18,2],[77,38,67,22,2],[77,26,69,23,2],[60,22,50,15,2],[69,32,57,23,2],[56,28,49,20,2],[77,28,67,20,2],[63,27,49,18,2],[67,33,57,21,2],[72,32,60,18,2],[62,28,48,18,2],[61,30,49,18,2],[64,28,56,21,2],[72,30,58,16,2],[74,28,61,19,2],[79,38,64,20,2],[64,28,56,22,2],[63,28,51,15,2],[61,26,56,14,2],[77,30,61,23,2],[63,34,56,24,2],[64,31,55,18,2],[60,30,48,18,2],[69,31,54,21,2],[67,31,56,24,2],[69,31,51,23,2],[58,27,51,19,2],[68,32,59,23,2],[67,33,57,25,2],[67,30,52,23,2],[63,25,50,19,2],[65,30,52,20,2],[62,34,54,23,2],[59,30,51,18,2]];
-const groupResult=groupSample();
-const petalSet=[99,54,101,106,127].map(n=>[irisLength(n),irisMM[n-1][4]===1?'甲':'乙',n]);
-const irisStudy=irisEvaluation();
+onceField(diagramSamples,'irisStudy',irisEvaluation);
 /* Teaching models with explicit assumptions and repeatable calculations. */
 const writing=[
  [2,'01111100/11000110/00000010/00000110/00001100/00011000/00110000/01100000/11000000/11111110'],
@@ -31,32 +29,8 @@ function learnWriting(){
  }
  return stages
 }
-const lessons=learnWriting();
-function supervisedState(i,p){
- const round=i<3?0:i===3?Math.round(10*seg(p,.04,.88)):10;
- const idx=i<5?0:6;
- const model=lessons[round],chance=model.probs[idx],score=Math.round(1000*chance)/10;
- const sample=writing[idx];
- return {round,idx,model,sample,chance,score,correct:sample.y===+(chance>=.5)}
-}
-function writingTile(sample,x,y,r,phase=1,base=true){
- const {px}=sample;
- let g='',empty='',white='',left='',right='';
- px.forEach((row,j)=>[...row].forEach((b,k)=>{
-   const d='M'+r2(k*r)+' '+r2(j*r)+'h'+r2(.79*r)+'v'+r2(.79*r)+'h-'+r2(.79*r)+'Z';
-   if(b==='0')empty+=d;else if(j>5&&j<9&&k<8&&phase){if(k<=3)left+=d;else right+=d}else white+=d
- }));
- if(base)g+=shape(empty,C.track);
- g+=shape(white,C.ink);
- if(phase){
-  [C.cyan,C.purple].forEach((c,j)=>{
-    g+=box(j*r*4-2,r*6-2,r*4+1,r*3+1,c,3,'none',0,.12*phase);
-    g+=box(j*r*4-2,r*6-2,r*4+1,r*3+1,'none',3,c,1.3,phase)
-  });
-  if(left)g+=shape(left,C.cyan);if(right)g+=shape(right,C.purple)
- }
- return put(g,x,y)
-}
+let writingLessons;
+function getWritingLessons(){return writingLessons||(writingLessons=learnWriting())}
 /* 监督学习：果园熟芒果 vs 青芒果分拣纠偏动画（彻底告别像素 2 和 3） */
 function mangoIcon(cx,cy,r,ripe,glow=0){
  const c1=ripe?'#FBBF24':'#34D399',c2=ripe?'#F59E0B':'#087A6A',hi=ripe?'#FEF08A':'#A7F3D0';
@@ -158,7 +132,6 @@ film('supervised','监督学习 · 对照标准答案回传纠偏，调准线索
  (i,p)=>studyNumbers(i,p),0,5.0)
 
 /* 神经网络与深度学习：真实猫脸分层视觉拆解（像素 → 边缘 → 部件 → 负权归零 → 认猫） */
-function insideNetwork(p,compact=false){return networkCatFrame(0,p,compact)}
 function networkCatFrame(i,p,compact=false){
  const W=compact?700:1200;
  const xs=compact?[92,238,390,528,632]:[134,370,618,864,1076];
@@ -424,15 +397,6 @@ function mountainLayers(){
  if(hillLayers==null)hillLayers=[snowField(true),snowField(true,true),snowField(false),hillScene(true,2,7),hillScene(true,1,6),hillScene(true,0,6),hillScene(true,2,6),...[0,1,2].map(k=>hillScene(false,k,0))];
  return hillLayers
 }
-function framesRow(id,x,y,size,alpha=1,selected=false){
- let h=box(x-size/2-4,y-4,size+8,size+8,C.card,9,selected?C.cyan:C.grid,selected?2:1.2);
- const drawing=id===8?snowField(true,true):id===7?hills(4,true,7):id===6?hills(2.19,true,6):id===5?snowField(true):hills(id);
- h+=put(drawing,x-size/2,y,size/256,alpha);
- return h
-}
-function fogProgress(i,p){
- return i<=3?0:i===4?3.34*seg(p,.01,.87):mix(3.34,4,seg(p,.02,.55))
-}
 /* 扩散模型：单行横向连续演进（真实山间日出实景照片 + 平滑雪花噪点层，彻底消灭画面跳变） */
 function realNoiseCard(cx,cy,size,noiseAmt,seed,active,tag,sub,imgSrc){
  const x=cx-size/2,y=cy-size/2;
@@ -513,35 +477,23 @@ function moveWriting(digit,dx,dy,expand=false){
  const height=10+(expand?Math.max(0,dy):0),width=8+(expand?Math.max(0,dx):0);
  const px=Array.from({length:height},(_,y)=>Array.from({length:width},(_,x)=>digit.px[y-dy]?.[x-dx]||'0').join(''));
  const n=j=>px.slice(6,9).reduce((s,row)=>s+[...row.slice(j*4,j*4+4)].filter(v=>v==='1').length,0);
- const left=n(0),right=n(1),x=[left/6,right/6,1],p=predictWriting(lessons[10].w,{x});
+ const left=n(0),right=n(1),x=[left/6,right/6,1],p=predictWriting(getWritingLessons()[10].w,{x});
  const guess=p>=.5?2:3,confidence=Math.max(p,1-p);
  return {px,x,truth:digit.truth,left,right,dx,dy,score2:p,guess,confidence,ok:guess===digit.truth}
 }
-const shiftedDigits=writing.slice(6).flatMap(source=>Array.from({length:25},(_,k)=>moveWriting(source,k%5-2,Math.floor(k/5)-2)));
-const sameBand=shiftedDigits.filter(s=>s.confidence>=.6&&s.confidence<.7);
 const actualFraction=xs=>xs.filter(x=>x.ok).length/xs.length;
 const meanScore=xs=>xs.reduce((s,t)=>s+t.confidence,0)/xs.length;
+let digitStats;
+function digitCases(){
+ if(digitStats)return digitStats;
+const shiftedDigits=writing.slice(6).flatMap(source=>Array.from({length:25},(_,k)=>moveWriting(source,k%5-2,Math.floor(k/5)-2)));
+const sameBand=shiftedDigits.filter(s=>s.confidence>=.6&&s.confidence<.7);
 
 const testScores=shiftedDigits.map(s=>s.guess===2?s.confidence:1-s.confidence);
 const targets=shiftedDigits.map(s=>+(s.truth===2));
+ return digitStats={shiftedDigits,sameBand,testScores,targets}
+}
 function confusionCounts(t){
  const c=[0,0,0,0];
- testScores.forEach((v,k)=>c[(targets[k]?0:2)+(v>=t?0:1)]++);return c
-}
-function testStrip(q,shape,progress=1){
- const X=s=>83+(s-.2)/.6*664;
- const positions=[],indices=testScores.map((v,k)=>k).sort((a,b)=>testScores[a]-testScores[b]);
- let g='';
- for(const j of indices){
-   const is2=targets[j],x=X(testScores[j]);
-   let k=0;
-   while(positions[k]!=null&&x-positions[k]<23)k++;
-   positions[k]=x;
-   const y=270-k*16.5,bad=shape&&(is2?testScores[j]<q:testScores[j]>=q);
-   const t=progress===1?1:seg(progress,.016*(j%5),.82+.03*(j%5));
-   const u=mix((is2?213:529)+24*(j%5),x,t),v=mix(140+24*Math.floor((j%25)/5),y,t);
-   g+=is2?circ(u,v,6.7,C.green):box(u-6.4,v-6.4,12.8,12.8,C.purple,2);
-   if(bad)g+=circ(x,y,9.15,'none',1,C.amber,2.9);
- }
- return g
+ digitCases().testScores.forEach((v,k)=>c[(digitCases().targets[k]?0:2)+(v>=t?0:1)]++);return c
 }

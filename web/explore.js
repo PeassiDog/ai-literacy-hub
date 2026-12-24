@@ -14,10 +14,17 @@ function clusterChoices(a){
  links.sort((l,r)=>score(r)-score(l));return node.ordered=links
 }
 /* Keep a meaningful unit on the same line when a Chinese title has to wrap. */
-let segmenter=null;
-try{segmenter=new Intl.Segmenter('zh-Hans',{granularity:'word'})}catch{}
+let segmenter;
+const groupedNames=new Map();
 const reservedWords=/^(逐层|逐步|进行|预测|生成|识别|同一|老师|学生|每次|结果|不同|下一个|从而|日常|训练|位置|每个|重复|原来|人工智能素养|生成式人工智能|人工智能|机器学习|深度学习|精确率|准确率|召回率|生成式|语言模型|模型幻觉|无监督学习|置信度|多模态|训练集|验证集|测试集|大模型|神经网络|卷积核|Transformer|中小学|信息茧房|数据集|注意力|过拟合|欠拟合|相似度|语音识别|识别出|计算机|智能体|图形处理器|二分类|交叉核验|深度伪造|正样本|负样本|词元|加权和|误差|权限|不确定性|核对|抽样|提示词|分辨率|标注|嵌入|转写|去噪|非线性|反例|预训练|大语言模型|只需|语料库|会不会|是什么|哪里|可靠性|自动化|信息量|比例|自注意力|影响力|中位数)/;
 function grouped(s){
+ if(groupedNames.has(s))return groupedNames.get(s);
+ if(segmenter===undefined)try{segmenter=new Intl.Segmenter('zh-Hans',{granularity:'word'})}catch{segmenter=null}
+ const output=groupText(s);
+ if(s.length<=60&&groupedNames.size<1800)groupedNames.set(s,output);
+ return output
+}
+function groupText(s){
  if(!segmenter)return esc(s);
  const out=[];let rest=s,start='',pieces=[];
  while(rest){
@@ -41,18 +48,13 @@ function topicHeading(a){
 }
 
 let orbitView=null,orbitResize=null,travelLog=[],restoringMap=null,atlasBookmark=null;
-Object.assign(paths,{
- fit:'M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3m-8 0H5a1 1 0 0 1-1-1v-3M8 12h8m-4-4v8',
- aim:'M12 2v4m0 12v4M2 12h4m12 0h4M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
- trail:'M7 6a2.25 2.25 0 1 1-4.5 0A2.25 2.25 0 0 1 7 6ZM7 6h9a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h9M21.5 18a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 1 1 4.5 0Z',
- route:'M4 8V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3m-1-4h11l-3-3m3 3-3 3'
-});
-
 const hoverGraph=matchMedia('(hover: hover)');
 function cameraRecord(o){
  const cam=o.flight?.dest||o.cam;
- return {id:o.a.id,mode:o.tab,large:o.large,all:o.regions,guide:o.guide,
-   poseVersion:2,cam:{...cam},scroll:o.dock.scrollTop,mapScroll:o.viewport.scrollTop||o.host.scrollTop,travelScroll:o.path.querySelector('.breadWalk')?.scrollLeft,
+ const first=!!window.resumeInput;
+ const scroll=first?0:o.chapter?.origin?.scroll??(o.viewport.scrollTop||o.host.scrollTop);
+ return {id:o.a.id,mode:o.tab,large:o.large,all:o.regions,
+   poseVersion:2,cam:{...cam},scroll:first||o.regions?0:o.dock.scrollTop,mapScroll:scroll,travelScroll:first||o.regions?0:o.path.querySelector('.breadWalk')?.scrollLeft,
    depart:o.departOverview?{...o.departOverview}:null,
    undo:o.moves.slice(-48).map(v=>v.old?[v.id,v.old.x,v.old.y]:[v.id]),
    moved:Array.from(o.manual,([id,v])=>[id,v.x,v.y])}
@@ -193,61 +195,138 @@ function showTrail(bridge=false){
 }
 const shortIndex=n=>String(n).padStart(2,'0');
 
-function guideCard(){
- const labTotal=(typeof experiments!=='undefined'?experiments.size:16)+(typeof listTrialFigures==='function'?listTrialFigures().length:70);
- const quickBar='<div class="homeQuickRow" role="group" aria-label="按需直达">'+
-   '<span class="quickRowLabel">按需直达</span>'+
-   btn('quickPath:parents','家长 5 分钟防坑','quickPill isAmber')+
-   btn('quickPath:hot2026','2026 最火热词','quickPill isBlue')+
-   btn('quickPath:primary','小学零门槛启蒙','quickPill isTeal')+
-   btn('quickPath:labs',labTotal+' 个互动实验','quickPill isPurple')+
- '</div>';
- return '<section class="startGuide" hidden><div class="guideMainRow"><div class="guideCopy"><h1>中小学人工智能素养知识图谱</h1>'+
-   '<p>十章知识地图 · '+articles.length+' 篇主题 · '+words.length+' 个词条 · 紧扣国家 2026 素养框架，支持中英文双语直查</p></div>'+
-   '<div class="guideActions">'+btn('guide:read',icon('book',15)+'从第 1 章开始看','startRead')+
-   '</div></div>'+quickBar+ib('guide:close','close','收起导览','guideClose',16)+'</section>'
+// A single home destination. Repeated activation (including the second
+// click of a double-click) must not insert a duplicate history entry.
+function returnOverview(){
+ const o=orbitView;
+ if(page==='explore'&&o?.regions&&!o.chapter){
+   endSearch();
+   if(document.body.classList.contains('drawer'))dismissLayer();
+   stopFlight(o);finishBounce(o);
+   o.cam=frameTopic();o.host.scrollTop=0;o.viewport.scrollTop=0;
+   mapTransform(o);
+   if(urlKey())syncRoute();
+   return
+ }
+ enterOrbit(article.id,true)
 }
-function guideAction(key){
- const o=orbitView;if(!o)return;
- o.guide=false;
- const guide=o.wrapper.querySelector('.startGuide');
- guide.hidden=true;
- resizeOrbit();o.host.scrollTop=0;
- if(key==='read'){openMapSection(0,false,articles[0].id);return}
- if(key==='dict'){setPage('dict');return}
- o.host.focus({preventScroll:true});syncRoute()
+function connectOverview(o){
+ // One tab stop on the compact index. The chapter list remains in natural order.
+ const bar=o.host.querySelector('.routeIndex'),stops=Array.from(bar.children);
+ let last=-1,drag=null;
+ function highlight(i){
+   if(i===last)return;
+   if(last>=0){
+     o.regionalButtons[last].removeAttribute('data-pointed');
+     stops[last].removeAttribute('data-pointed')
+   }
+   last=i;
+   if(i===-1){delete o.wrapper.dataset.highlight;delete bar.dataset.preview;return}
+   const item=o.regionalButtons[i];
+   item.setAttribute('data-pointed','');stops[i].setAttribute('data-pointed','');
+   o.wrapper.dataset.highlight=item.parentElement.dataset.lane;
+   const mini=matchMedia('(max-width:939px)').matches;
+   bar.style.setProperty('--location',stops[i].style.getPropertyValue(mini?'--u':'--x'));
+   bar.style.setProperty('--tip-y',stops[i].style.getPropertyValue(mini?'--v':'--y'));
+   bar.dataset.preview=stops[i].getAttribute('aria-label')
+ }
+ function index(node){
+   const item=node?.closest?.('.routeStop,.sectionPoint');
+   return item?Number(item.dataset.locus??item.dataset.group):-1
+ }
+ function direct(e){
+   if(drag||e.pointerType==='touch')return;
+   const n=index(e.target);
+   if(n!==-1)highlight(n)
+ }
+ const exit=e=>{
+   if(drag||index(e.relatedTarget)!==-1)return;
+   highlight(index(document.activeElement))
+ };
+ for(const box of [bar,o.zones]){
+   box.addEventListener('pointerover',direct);
+   box.addEventListener('focusin',direct);
+   box.addEventListener('pointerleave',exit);
+   box.addEventListener('focusout',e=>highlight(index(e.relatedTarget)))
+ }
+ // A tap opens its chapter, a horizontal scrub previews all ten. Leave
+ // vertical movement to the browser so the index never traps page scrolling.
+ const clearDrag=()=>{drag=null;delete bar.dataset.scrub;highlight(-1)};
+ bar.addEventListener('pointerdown',e=>{
+   if(!e.isPrimary||e.button!==0)return;
+   const first=index(e.target);if(first<0)return;
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,slot:first};
+   if(e.pointerType==='touch')highlight(first)
+ });
+ bar.addEventListener('pointermove',e=>{
+   if(!drag||drag.id!==e.pointerId)return;
+   if(!e.buttons){clearDrag();return}
+   if(!drag.rect){
+     const dx=Math.abs(e.clientX-drag.x),dy=Math.abs(e.clientY-drag.y);
+     if(Math.max(dx,dy)<7)return;
+     if(dy>dx){clearDrag();return}
+     drag.rect=bar.getBoundingClientRect();
+     drag.points=stops.map(stop=>{
+       const rect=stop.getBoundingClientRect();
+       return [rect.left+rect.width/2,rect.top+rect.height/2]
+     });
+     try{bar.setPointerCapture(e.pointerId)}catch{clearDrag();return}
+     bar.dataset.scrub=''
+   }
+   let nearest=Infinity,slot=-1;
+   for(const [i,[x,y]] of drag.points.entries()){
+     const d=(e.clientX-x)**2+(e.clientY-y)**2;
+     if(d<nearest){nearest=d;slot=i}
+   }
+   drag.slot=nearest>10000?-1:slot;
+   highlight(drag.slot)
+ });
+ bar.addEventListener('pointerup',e=>{
+   if(!drag||drag.id!==e.pointerId)return;
+   const commit=drag.rect&&drag.slot>=0?stops[drag.slot]:null;
+   clearDrag();if(commit)commit.click()
+ });
+ bar.addEventListener('pointercancel',clearDrag);
+ // Touch starts with implicit capture on the button. Transferring capture
+ // to the scale releases the button and bubbles one lost event through it.
+ bar.addEventListener('lostpointercapture',e=>{if(e.target===bar&&drag)clearDrag()});
+ bar.addEventListener('pointerleave',()=>{if(drag&&!drag.rect)clearDrag()});
+ bar.addEventListener('keydown',event=>{
+   if(event.altKey||event.ctrlKey||event.metaKey)return;
+   const i=index(event.target),n=stops.length;
+   const next={Home:0,End:n-1,ArrowRight:(i+1)%n,ArrowLeft:(i+n-1)%n}[event.key];
+   if(next===undefined)return;
+   event.preventDefault();event.stopPropagation();stops[i].tabIndex=-1;stops[next].tabIndex=0;
+   stops[next].focus({preventScroll:true})
+ });
+ o.stops=stops
 }
 function renderOrbit(){
  const old=restoringMap?.id===article.id?restoringMap:null;
- restoringMap=null;area.scrollTop=0;
- const controls='<div class="cameraStrip"><div class="atlasLens">'+
-   btn('mapHome',icon('aim',17)+'定位当前节点','locateMap')+
-   btn('mapOverview',icon('expand',16)+'<span>十章总地图</span>','fitMap')+
-   btn('nearby',icon('layer',16)+'预览图解','nearbyPlate','','aria-pressed="false"')+'</div>'+
-   '<div class="atlasLens magnify" role="group" aria-label="缩放与撤销移动">'+
-   ib('mapUndo','undo','撤销移动节点','mapUndo',17)+ib('zoomGraph:1','plus','放大图谱','mapPlus',18)+
-   ib('zoomGraph:-1','minus','缩小图谱','mapMinus',18)+'</div></div>';
- area.innerHTML='<div class="universe"><div class="atlasSky" role="region" tabindex="0">'+guideCard()+
-   '<div class="recordNow"></div><div class="mapViewport"><div class="mapWorld">'+
-   '<canvas class="galaxyView" aria-hidden="true"></canvas><div class="globeRegions">'+chapterBands()+
-   '</div><div class="starNames"></div></div><div class="focusHint" role="status" hidden></div></div>'+
-   controls+'</div><aside class="topicDock" aria-label="所选概念"></aside></div>';
+ restoringMap=null;
+ const map=document.getElementById('overview').content.firstElementChild.cloneNode(true);
+ const mobile=matchMedia('(max-width:939px),(max-height:569px)').matches;
+ map.classList.toggle('mobilePanorama',mobile);
+ map.querySelector('.globeRegions').dataset.fit=mobile?'mini':matchMedia('(max-width:1129px)').matches?'small':'full';
+ area.replaceChildren(map);mountPaths(map);
  const canvas=$('.galaxyView');
  const o=orbitView={
    host:$('.atlasSky'),wrapper:$('.universe'),dock:$('.topicDock'),path:$('.recordNow'),
    names:$('.starNames'),zones:$('.globeRegions'),regionalButtons:$$('.sectionPoint'),hotInfo:$('.focusHint'),
-   viewport:$('.mapViewport'),world:$('.mapWorld'),canvas,gfx:canvas.getContext('2d'),
+   viewport:$('.mapViewport'),world:$('.mapWorld'),canvas,gfx:null,
    get hops(){return shortestJourney(this.previous?.id,this.point.id)},pointers:new Map()
  };
+ connectOverview(o);
  updatePoint(o,article,old);
  wireMap(o);
  orbitResize=new ResizeObserver(()=>{
-   if(orbitView===o&&(o.w!==o.viewport.clientWidth||o.h!==o.viewport.clientHeight||o.pixel!==devicePixelRatio))resizeOrbit()
+   if(orbitView===o&&!o.chapter&&(o.w!==o.viewport.clientWidth||o.h!==o.viewport.clientHeight||o.pixel!==devicePixelRatio))resizeOrbit()
  });
  orbitResize.observe(o.viewport)
 }
 function leaveOrbit(){
  const o=orbitView;if(!o)return;
+ mountPaths(null);
  finishBounce(o);atlasBookmark=rememberMap();
  atlasBookmark.savedChapter=chapterLocation();
  if(o.chapter)retireChapter(o,true);
@@ -261,56 +340,100 @@ function saveCamera(o){
    if(orbitView===o&&!o.flight&&!o.drag&&!o.bounce&&!history.state?.layer)syncRoute()
  },transitions.change)
 }
-function resizeOrbit(){
+function resizeOrbit(initial=false){
  const o=orbitView;if(!o||!o.host.isConnected)return;
- const n=Math.ceil(o.a.links.length/2);
- const minHeight=o.regions?(o.host.clientWidth<640?322:344):
-   o.host.clientWidth<690?Math.max(268,n*69+12):Math.max(340,n*66+10);
- o.viewport.style.minHeight='';
+ if(o.chapter)return;
+ if(initial===true&&window.resumeInput&&o.regions&&o.cam.k===1&&!o.cam.x&&!o.cam.y){
+   // The template already knows the CSS breakpoint. Do not force the browser
+   // to lay out every label just to discover the width of an unscaled plane.
+   const compact=o.wrapper.classList.contains('mobilePanorama');
+   const go=o.host.querySelector('.fitMap span');
+   if(go)go.textContent=(compact?'继续看上次：':'继续看：')+o.a.title;
+   placeResume(o);
+   return
+ }
+ const n=o.regions?0:Math.ceil(o.a.links.length/2);
  const viewW=o.viewport.clientWidth,viewH=o.viewport.clientHeight;
- const fit=(viewW<684||(o.regions&&viewH<420))?'mini':viewW<1040?'small':'full';
+ const minHeight=o.regions?0:viewW<690?Math.max(268,n*69+12):Math.max(340,n*66+10);
+ const fit=(viewW<(o.regions?940:684)||(o.regions&&innerHeight<570))?'mini':viewW<1130?'small':'full';
  o.zones.dataset.fit=fit;
  const mobilePano=o.regions&&fit==='mini';
  const toggleSpan=o.host.querySelector('.fitMap span');
  if(toggleSpan)toggleSpan.textContent=o.regions?(mobilePano?'继续看上次：'+o.a.title:'继续看：'+o.a.title):'十章总地图';
  const shortLocal=!o.regions&&viewH>80&&viewH<minHeight;
  o.wrapper.classList.toggle('mobilePanorama',mobilePano);
+ placeResume(o);
  o.wrapper.classList.toggle('shortGraph',shortLocal);
  o.world.style.setProperty('--graph-min-h',shortLocal?minHeight+'px':'100%');
  o.w=viewW;o.h=shortLocal?minHeight:viewH;
  if(o.w<80||o.h<80)return;
- refreshMapPalette(o);
  o.pixel=devicePixelRatio;
+ o.wrapper.querySelector('.mapUndo').hidden=o.regions||!o.moves.length;
+ mapTransform(o);
+ if(o.regions){
+   if(o.gfx){o.canvas.width=0;o.canvas.height=0;o.gfx=null}
+   return
+ }
+ if(!o.gfx)o.gfx=o.canvas.getContext('2d');
+ refreshMapPalette(o);
  const ratio=Math.max(1,Math.min(2.5,o.pixel||1,Math.sqrt(4400000/(o.w*o.h))));
  const width=Math.round(o.w*ratio),height=Math.round(o.h*ratio);
  if(o.canvas.width!==width)o.canvas.width=width;
  if(o.canvas.height!==height)o.canvas.height=height;
  o.gfx.setTransform(width/o.w,0,0,height/o.h,0,0);
- o.wrapper.querySelector('.mapUndo').hidden=o.regions||!o.moves.length;
- mapTransform(o);
- if(o.regions)locateChapters(o);
- else arrangeLocalMap(o);
+ arrangeLocalMap(o);
  if(o.peek)drawPaper(o);
  if(o.hover&&!o.hotInfo.hidden)hintCorner(o,o.hover)
 }
+function placeResume(o){
+ const intro=o.host.querySelector('.guideActions');
+ const current=recentVisits[0],last=current?.t==='w'?W[current.id]:U[current?.id];
+ const active=!!(last&&o.regions&&!o.chapter);
+ const shortcut=intro.querySelector('.resumeRead');
+ if(active&&shortcut?.dataset.act!=='continueReading:'+last.id){
+   shortcut?.remove();
+   const text=(o.wrapper.classList.contains('mobilePanorama')?'继续看上次：':'继续看：')+(last.title||last.name);
+   intro.insertAdjacentHTML('afterbegin',btn('continueReading:'+last.id,icon('book',18)+'<span>'+esc(text)+'</span>'+icon('go',16),'resumeRead',text))
+ }else if(!active)shortcut?.remove();
+ o.wrapper.classList.toggle('inlineResume',active);
+ const progress=o.host.querySelector('.coverMeter');
+ if(progress){
+   progress.hidden=!visitedArticles.size;
+   if(visitedArticles.size){
+     const text='已看 '+visitedArticles.size+'/'+articles.length;
+     if(progress.textContent!==text)progress.textContent=text
+   }
+ }
+}
 function setRegionMode(o,regions){
  clearPointer(o);o.regions=o.overviewRequested=!!regions;
+ if(!o.regions&&!o.localReady){
+   bookPanel(o);mountLocalMap(o);o.localReady=true
+ }
  o.wrapper.classList.toggle('regions',o.regions);
  o.names.hidden=o.regions;o.zones.hidden=!o.regions;
  o.dock.hidden=o.regions;
  o.path.hidden=o.regions||!o.path.firstElementChild||!!o.chapter;
- o.wrapper.querySelector('.startGuide').hidden=!(o.guide&&o.regions);
+ o.wrapper.querySelector('.startGuide').hidden=!o.regions||!!o.chapter;
  const toggle=o.host.querySelector('.fitMap');
  toggle.setAttribute('aria-pressed',String(o.regions));
  toggle.querySelector('span').textContent=o.regions?(o.zones?.dataset?.fit==='mini'?'继续看上次':'继续看：'+o.a.title):'十章总地图';
  if(o.regions){
    o.host.setAttribute('aria-label','概念图谱，可用方向键移动，使用加减号缩放');
+   const active=recentVisits[0],last=active?.t==='w'?W[active.id]?.unit:active?.id;
+   const currentSlot=o.chapter?.slot??universeByID.get(last)?.group??o.point.group;
    for(const [i,b]of o.regionalButtons.entries()){
-     const current=(o.chapter?.slot??o.point.group)===i;
+     const current=currentSlot===i;
      if(current)b.setAttribute('aria-current','location');else b.removeAttribute('aria-current');
+     const stop=o.stops[i];
+     if(current)stop.setAttribute('aria-current','location');else stop.removeAttribute('aria-current');
+     stop.tabIndex=current?0:-1;
      b.setAttribute('aria-expanded',String(o.chapter?.slot===i));
      const nodes=chapterPoints[i]?.nodes||[];
      const readCount=typeof visitedArticles!=='undefined'?nodes.filter(n=>visitedArticles.has(n.id)).length:0;
+     b.toggleAttribute('data-visited',readCount>0);
+     stop.toggleAttribute('data-visited',readCount>0);
+     b.style.setProperty('--covered',(100*readCount/nodes.length).toFixed(3)+'%');
      const metaSmall=b.querySelector('.chapterName small');
      if(metaSmall){
        let prog=metaSmall.querySelector('.chapProg');
@@ -321,14 +444,14 @@ function setRegionMode(o,regions){
      }
    }
  }else o.host.setAttribute('aria-label',o.a.title+'，'+o.a.links.length+' 个直接关联，方向键移动，加减号缩放');
- resizeOrbit()
+ resizeOrbit(true)
 }
 function updatePoint(o,target,previous=null,reset=false){
  if(o.peek)retirePaper();
  if(o.chapter)retireChapter(o,true);
  const focused=o.dock.contains(document.activeElement)||o.path.contains(document.activeElement)||o.names.contains(document.activeElement);
  const changing=!!o.point,hasOrigin=changing&&!previous&&!reset;
- const start=hasOrigin&&(o.regions?o.hubs?.[sections.indexOf(target.section)]:o.sites?.get(target.id)?.box);
+ const start=hasOrigin&&!o.regions&&o.sites?.get(target.id)?.box;
  const handoff=start?viewPoint(o,start):null;
  stopFlight(o);finishBounce(o);
  const past=hasOrigin?[...o.previousViews,cameraRecord(o)].slice(-127):null;
@@ -337,14 +460,18 @@ function updatePoint(o,target,previous=null,reset=false){
  o.a=target;o.point=universeByID.get(target.id);
  o.previous=universeByID.get(o.trail.length>1?o.trail[o.trail.length-2]:undefined);o.incoming=o.previous?.edges.get(o.point.id);
  o.tab=previous?.mode==='terms'?'terms':'linked';o.large=!!previous?.large;
- o.guide=!!previous?.guide;
  o.departOverview=previous?.poseVersion===2&&previous.depart?restorePose(o,previous.depart):null;
  restorePositions(o,previous);o.hover=null;o.hotInfo.hidden=true;
  const dest=restorePose(o,previous?.poseVersion===2?previous.cam:null);
  o.cam=dest;
- bookPanel(o);mountLocalMap(o);setRegionMode(o,reset||previous?.all);
+ o.localReady=false;
+ setRegionMode(o,reset||previous?.all);
  if(changing)updateHeader();
- o.viewport.scrollTop=previous?.mapScroll||0;o.host.scrollTop=previous?.mapScroll||0;o.dock.scrollTop=previous?.scroll||0;
+ if(changing||previous?.mapScroll){
+   const scroller=o.wrapper.classList.contains('mobilePanorama')?o.host:o.viewport;
+   scroller.scrollTop=previous?.mapScroll||0
+ }
+ if(changing||previous?.scroll)o.dock.scrollTop=previous?.scroll||0;
  const crumbs=o.path.querySelector('.breadWalk');
  if(crumbs)crumbs.scrollLeft=previous?.travelScroll??crumbs.scrollWidth;
  if(focused)o.host.focus({preventScroll:true});
@@ -364,7 +491,7 @@ function enterOrbit(key,reset=false,fromChapter=false){
    if(inPlace.previous?.id===target.id){mapRewind(inPlace.trail.length-2);return}
    if(inPlace.point.id===target.id){cameraAction('mapHome');return}
  }
- const same=inPlace&&inPlace.point.id===target.id&&!fromChapter;
+ const same=!reset&&inPlace&&inPlace.point.id===target.id&&!fromChapter;
  if(!same)push();
  const old=!inPlace&&!reset&&atlasBookmark?.id===target.id?atlasBookmark:null;
  let pos=null;
@@ -375,12 +502,12 @@ function enterOrbit(key,reset=false,fromChapter=false){
    travelLog=[...inPlace.trail,target.id].slice(-128);
    if(target.id===inPlace.point.id){
      travelLog.pop();
-     pos={...rememberMap(),all:false,guide:false,cam:inPlace.departOverview||frameTopic()}
+     pos={...rememberMap(),all:false,cam:inPlace.departOverview||frameTopic()}
    }
  }else if(old){
    travelLog=validTrail(old.trail,target.id);
    const keepPanorama=!!old.all&&!fromChapter;
-   pos={...old,guide:false,all:keepPanorama,cam:keepPanorama?frameTopic():(old.all?old.depart||frameTopic():old.cam)}
+   pos={...old,all:keepPanorama,cam:keepPanorama?frameTopic():(old.all?old.depart||frameTopic():old.cam)}
  }else{
    travelLog=[target.id];
    if(atlasBookmark?.id){
@@ -412,7 +539,6 @@ function cameraAction(kind,arg){
    const all=kind==='mapOverview'&&!o.regions;
    if(all)o.departOverview={...(o.flight?.dest||o.cam)};
    const dest=!all&&kind==='mapOverview'&&o.departOverview?restorePose(o,o.departOverview):frameTopic();
-   o.guide=false;
    if(o.regions!==all){
      stopFlight(o);finishBounce(o);
      o.cam={...dest,k:dest.k*(all?1.13:.86)};

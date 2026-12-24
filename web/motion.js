@@ -1,3 +1,4 @@
+const diagramSamples=Object.create(null);
 /* Original animated plates. All state is calculated from the selected time. */
 const stagePalettes={
  day:{stage:'#F8FAFC',base:'#FFFFFF',card:'#FFFFFF',grid:'#E2E8F0',ink:'#0F172A',sub:'#475569',
@@ -19,8 +20,6 @@ const C=Object.fromEntries(Object.keys(stagePalettes.day).map(key=>[key,null]));
 for(const key of Object.keys(C))Object.defineProperty(C,key,{get(){
  return (cinemaMode?stagePalettes.cinema:stageTheme(typeof document!=='undefined'&&document.documentElement.dataset.theme==='night'))[key]
 }});
-const clamp=(t,a=0,b=1)=>Math.max(a,Math.min(b,t));
-const mix=(a,b,t)=>a+(b-a)*t,ease=t=>(t=clamp(t),t*t*(3-2*t)),seg=(t,a,b)=>ease((t-a)/(b-a)),r2=a=>Math.round(a*100)/100;
 function rng(x){return ()=>((x=Math.imul(x,1664525)+1013904223>>>0)/4294967296)}
 function tx(x,y,t,n=22,c=C.ink,w=500,anchor='middle',a=1){return '<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="'+c+'" font-size="'+n+'" font-weight="'+w+'" opacity="'+r2(a)+'">'+t+'</text>'}
 function box(x,y,w,h,c,rad=12,b='none',bw=1,a=1,dash=''){if(typeof a==='string'){dash=a;a=1}return '<rect x="'+r2(x)+'" y="'+r2(y)+'" width="'+r2(Math.max(0,w))+'" height="'+r2(Math.max(0,h))+'" rx="'+rad+'" fill="'+c+'" stroke="'+b+'" stroke-width="'+bw+'" opacity="'+r2(a)+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/>'}
@@ -76,13 +75,14 @@ function backdrop(){
  return defs+box(0,0,1200,410,p.stage,0)
 }
 const scenes={};
-function film(id,title,steps,caps,paint,poster=0,duration=3.35){
+function film(id,...rest){scenes[id]=makeFilm(id,...rest)}
+function makeFilm(id,title,steps,caps,paint,poster=0,duration=3.35){
  if(steps.length!==caps.length)throw Error(id);
  duration=({intro:5.05,supervised:5.25,cluster:5.25,reinforce:6.4,flow:5.8,network:5.1,metrics:5.1,threshold:5.25,split:5.3,fit:5.2,tree:4.8,token:4.5,source:5.2,loop:5.05,diffuse:5.15})[id]||duration;
  const longest=Math.max(...caps.map(glyphUnits));
  // Encode whole 25 Hz frames. Leave a quiet interval to read the completed state.
  duration=Math.ceil(Math.max(duration,Math.min(6.4,longest/5.35))*25-1e-7)/25;
- scenes[id]={id,title,steps,caps,paint,poster,duration,seconds:duration*steps.length}
+ return {id,title,steps,caps,paint,poster,duration,seconds:duration*steps.length}
 }
 // An action precedes its explanation. The stable reading interval follows it.
 const cues={
@@ -183,37 +183,6 @@ function scanBox(x,y,w,h,c){
  for(let j=0;j<4;j++)g+=put(path('M0 19V0H19',c,2.1,.83),x+(j===1||j===2?w:0),y+(j>=2?h:0),1,1,j*90);
  return g
 }
-function groupSample(){
- // Equal scale for the axes: one millimetre is eight canvas units.
- const pts=irisMM.map(d=>[290+d[2]*8,324-d[3]*8]);
- let centers=[99,54,101].map(k=>pts[k-1].slice()),states=[];
- for(let i=0;i<32;i++){
-  let labels=pts.map(([x,y])=>{const d=centers.map(([a,b])=>(a-x)**2+(b-y)**2);return d.indexOf(Math.min(...d))});
-  const counts=centers.map((_,k)=>labels.filter(b=>b===k).length);
-  const next=centers.map((_,k)=>[0,1].map(d=>pts.reduce((s,v,j)=>s+(labels[j]===k?v[d]:0),0)/counts[k]));
-  const changed=states.length?labels.filter((a,j)=>states[i-1].labels[j]!==a).length:0;
-  states.push({labels,centers,next,counts,changed});centers=next;
-  if(i>0&&changed===0)break;
- }
- const freq=new Map();pts.forEach(([x,y],k)=>{let key=x+','+y;if(!freq.has(key))freq.set(key,[]);freq.get(key).push(k)});
- return {pts,states,positions:[...freq.values()]}
-}
-function closestRegion(list,k){
- const [x,y]=list[k];
- let poly=[[305,98],[885,98],[885,316],[305,316]];
- for(let j=0;j<list.length;j++){
-  if(j===k)continue;
-  const [a,b]=list[j],delta=([u,v])=>2*((a-x)*u+(b-y)*v)+x*x+y*y-a*a-b*b;
-  const old=poly;poly=[];
-  old.forEach((pt,n)=>{
-    const next=old[(n+1)%old.length],d=delta(pt),f=delta(next);
-    if(d<=0)poly.push(pt);
-    if((d<=0)!==(f<=0))poly.push(pt.map((v,b)=>mix(v,next[b],d/(d-f))))
-  })
- }
- return 'M'+poly.map(p=>p.map(r2).join(' ')).join('L')+'Z'
-}
-
 /* 36 部无标签校园观影样本（横轴：片长 20~155 分钟，纵轴：笑点密度 1~10） */
 const movieData=[
  // 动画短片群（短片长、高笑点）
@@ -240,8 +209,7 @@ function movieClusterSample(){
  const swapIdx=states.length>1?states[1].labels.findIndex((v,j)=>v!==states[0].labels[j]):-1;
  return {pts,states,swapIdx:swapIdx>=0?swapIdx:12}
 }
-const movieCluster=movieClusterSample();
-function petalMapIntro(p,compact=false){return movieIntroFrame(p,compact)}
+onceField(diagramSamples,'movieCluster',movieClusterSample);
 function movieIntroFrame(p,compact=false){
  const W=compact?700:1200,H=compact?350:400,lx=W*.26,rx=W*.74;
  let h=tx(lx,46,'拿掉所有分类标签的影片',compact?22:24,C.ink,660)+tx(rx,46,'36 部待分堆的电影',compact?22:24,C.ink,660);
@@ -265,7 +233,7 @@ function movieIntroFrame(p,compact=false){
 }
 function movieClusterFrame(i,p,compact=false){
  if(i===0)return movieIntroFrame(p,compact);
- const {pts,states,swapIdx}=movieCluster,cols=[C.cyan,C.green,C.amber],names=['动画短片堆','喜剧电影堆','科幻大片堆'];
+ const {pts,states,swapIdx}=diagramSamples.movieCluster,cols=[C.cyan,C.green,C.amber],names=['动画短片堆','喜剧电影堆','科幻大片堆'];
  const stepMove=i===3?seg(p,.06,.78):i===5?seg(p,.15,.65):0;
  const stIdx=i<4?0:i===4?Math.min(1,states.length-1):states.length-1;
  const st=states[stIdx];
@@ -433,17 +401,7 @@ film('reinforce','强化学习 · 通过试错奖惩提高长期总回报',
  },0,4.2)
 
 /* 果园分拣台：用直径区分樱桃与橘子（彻底告别鸢尾花） */
-function lengthPetal(x,y,length,r,c){
- const k=t=>r2(x+t*length),v=t=>r2(y+t*r);
- const d='M'+k(0)+' '+v(0)+' C'+k(.3)+' '+v(-.45)+' '+k(.48)+' '+v(-1.18)+' '+k(.78)+' '+v(-1)+
-   ' Q'+k(1)+' '+v(-.84)+' '+k(1)+' '+v(0)+' Q'+k(.94)+' '+v(1.17)+' '+k(.64)+' '+v(1)+
-   ' C'+k(.38)+' '+v(.84)+' '+k(.21)+' '+v(.18)+' '+k(0)+' '+v(0)+'Z';
- let g=shape(d,c,c,1.5,.34)+path(d,c,1.28,.95);
- for(let j=-2;j<=2;j++)g+=path('M'+k(0)+' '+v(0)+' Q'+k(.54)+' '+v(.58*j)+' '+k(.934-Math.abs(j)*.021)+' '+v(.27*j),c,j?1.05:1.65,j?.59:.96);
- return g
-}
 const irisLength=id=>irisMM[id-1][2]/10;
-const lengthCut=added=>r2((3+Math.min(5,added))/2);
 function cherryIcon(cx,cy,r,glow=0,shadow=false,flip=false,tilt=0){
  let g='';
  if(shadow){
@@ -867,29 +825,6 @@ film('flow','机器学习 · 从果子样本自动找分界，再随新例更新
  (i,p,cov)=>orchardLesson(i,p,cov),0,5.0);
 // Each dot has a stable identity: original drawing and one of 25 translations.
 // Keep that identity when the same trials are sorted or grouped in other films.
-function trialOrigin(j){
- const m=j%25;
- return [373+(m%5-2)*25,80+Math.floor(j/25)*155+(Math.floor(m/5)-2)*25]
-}
-function trialMark(j,x,y,r,c,alpha=1){
- const is2=j<25;return is2?circ(x,y,r,c,alpha):box(x-r,y-r,r*2,r*2,c,r*.31,'none',0,alpha)
-}
-function trialSource(p,grid=true){
- let g='';
- const moves=[12,11,12,13,12,7,12,17,12],idx=moves[Math.round(seg(p,.05,.78)*(moves.length-1))];
- for(let k=0;k<2;k++){
-   const c=k?C.purple:C.cyan,y=80+155*k,sample=shiftedDigits[k*25+idx];
-   g+=writingTile(sample,44,y-49,10,0)+tx(180,y+8,'数字 '+(k+2),26,c,635);
-   g+=channelPath([[242,y],[290,y]],c,seg(p,0,.32));
-   g+=tx(569,y-6,'5 行 × 5 列',24,C.sub,545)+tx(569,y+37,'25 个位置',27,c,620);
-   if(grid)for(let m=0;m<25;m++){
-      const j=k*25+m,[x,z]=trialOrigin(j);
-      g+=trialMark(j,x,z,7.8,c,m===idx?1:.58);
-      if(m===idx)g+=circ(x,z,11.2,'none',1,C.ink,1.8)
-   }
- }
- return g
-}
 /* 校园垃圾邮件拦截器：50 封邮件（25 封真垃圾 + 25 封正常通知）四格混淆矩阵 */
 function mailEnvelope(cx,cy,r,isSpam,alpha=1){
  const c=isSpam?C.amber:C.cyan;
@@ -938,7 +873,7 @@ film('metrics','准确率、精确率与召回率 · 50 封邮件同一四格切
        tx(x+98,y+40,cellSubs[k],14,C.sub,560,'end'),seg(z,.1,.7));
    }
    const byCell=[0,0,0,0];
-   shiftedDigits.forEach(({truth:tr,guess:gu},j)=>{
+   digitCases().shiftedDigits.forEach(({truth:tr,guess:gu},j)=>{
      const k=2*(tr-2)+(gu-2),order=byCell[k]++;
      const cx=xs[k%2]-90+(order%5)*24,cy=ys[tr-2]-36+Math.floor(order/5)*24;
      g+=mailEnvelope(cx,cy,8.5,tr===2,focus(k)?.96:.15);
@@ -989,13 +924,13 @@ film('threshold','分类阈值 · 固定邮件可疑分不动，只调拦截门�
     if(x-66>135)g+=tx((66+x)/2,108,'← 放进收件箱',15.5,C.cyan,600);
     if(764-x>145)g+=tx((x+764)/2,108,'拦进垃圾箱 →',15.5,C.amber,660);
   }
-  const positions=[],indices=testScores.map((v,k)=>k).sort((a,b)=>testScores[a]-testScores[b]);
+  const positions=[],indices=digitCases().testScores.map((v,k)=>k).sort((a,b)=>digitCases().testScores[a]-digitCases().testScores[b]);
   const showP=i?1:seg(p,.06,.75);
   for(const j of indices){
-    const isSpam=targets[j],sx=X(testScores[j]);
+    const isSpam=digitCases().targets[j],sx=X(digitCases().testScores[j]);
     let lv=0; while(positions[lv]!=null&&sx-positions[lv]<22)lv++; positions[lv]=sx;
     const sy=282-lv*16.5;
-    const bad=i&&(isSpam?testScores[j]<q:testScores[j]>=q);
+    const bad=i&&(isSpam?digitCases().testScores[j]<q:digitCases().testScores[j]>=q);
     g+=fade(circ(sx,sy,6.8,isSpam?C.amber:C.cyan,.95,bad?'#F87171':'none',bad?2.8:0),showP);
   }
   for(let n=2;n<=8;n++)g+=tx(X(n/10),328,(n/10).toFixed(1),16,C.sub,540);
@@ -1038,12 +973,11 @@ function irisEvaluation(){
   const variants=[[0,1],[2,3]],results=variants.map(v=>score(validation,v)),counts=results.map(r=>r.filter(Boolean).length),selected=counts.indexOf(Math.max(...counts)),final=score(test,variants[selected]);
   return {split,results,counts,selected,final}
 }
-function comparePetals(p){return ''}
 film('split','训练集、验证集与测试集 · 150 道科学题严格三分，严防提前泄题',
  ['全量题库','严格三分','两套方案','验证选优','封存终考','谨防泄题'],
  ['手里有 150 道带解析的校园科学题，准备用来训练并客观评测答题模型。','先把题库按题型均匀拆成三份：90 题进平时练习册、30 题进模考验证卷、30 题火漆封存留终考。','设计两套解题方案：方案甲只靠文字关键词，方案乙结合图表线索在 90 道练习题里学习。','只拿 30 题模考验证卷比高低：关键词方案对 25 题，图表方案对 28 题，敲定图表方案。','方案彻底定型后，才拆封 30 题封存终考卷一次性验收，图表方案答对 29 题（96.7%）。','若考完又偷看终考错题回去改方案，测试集就泄题失效了，必须另出新卷独立重考。'],
  (i,p)=>{
-  const {split,counts,results,final}=irisStudy,t=i+p,colors=[C.blue,C.green,C.amber];
+  const {split,counts,results,final}=diagramSamples.irisStudy,t=i+p,colors=[C.blue,C.green,C.amber];
   const heads=[
     '1. 手里有 150 道校园科学题库：每个蓝格代表一道带解析的题目',
     '2. 先按题型均匀严格三分：90 道训练练习 · 30 道模考验证 · 30 道火漆封存终考',
@@ -1099,12 +1033,12 @@ function curveExperiment(){
  const error=fn=>Math.round(10*errs(fn).reduce((s,v)=>s+v,0)/tests.length)/10;
  return {ys,factor,baseline,constant:Y/n,fit,zig,tests,newY,errs,error}
 }
-const curves=curveExperiment();
+onceField(diagramSamples,'curves',curveExperiment);
 film('fit','欠拟合与过拟合 · 死背旧点噪点会让新点预测变差',
  ['带噪旧点','画水平线','平滑曲线','逐点折线','量新点误差','对比平均差'],
  ['沿拱形曲线取 11 个训练点并交替上下偏 10 模拟测量波动，交给程序拟合。','水平线只取平均高度，连先升后降大趋势都没抓住，这就是欠拟合。','平滑曲线没有硬穿每个旧点，但稳稳抓住了先升后降的真实变化趋势。','逐点折线硬穿过全部 11 个旧点，旧点零误差却把随机波动全背了下来。','沿原曲线另取 5 个无波动新点，竖线长度就是每条预测线到新点的真实误差。','只看 5 个新点：平滑曲线平均差 1.7，死背旧点的折线差 4.1，新点差得更少才更好。'],
  (i,p)=>{
- const {ys,constant,fit,zig,tests,newY,error,baseline,factor}=curves;
+ const {ys,constant,fit,zig,tests,newY,error,baseline,factor}=diagramSamples.curves;
  const fonts=[C.blue,C.green,C.amber],words=['水平线','平滑曲线','逐点折线'];
  const X=x=>116+60*x,Y=v=>330-factor*v;
  const lineFor=(fn,c,a=1,width=3.5,opacity=1)=>{

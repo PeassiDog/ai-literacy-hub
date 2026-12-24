@@ -4,7 +4,7 @@
    - Zero bottom subtitle bar and zero verbose paragraph walls; visual motion explains itself. */
 const voiceLabel=i=>i===3?6:activeSignal;
 function voiceLine(i){
- const s=examples[voiceLabel(i)];
+ const s=signals().examples[voiceLabel(i)];
  const pct=Math.round(s.scores[s.win]*100);
  const ok=s.guess===s.word;
  return [
@@ -118,7 +118,7 @@ function voiceCompareAct(s,p,isOov,mobile){
 
  const rx=mobile?24:590,rw=mobile?512:556;
  const topY=mobile?54:62,rowH=mobile?88:92,gapY=mobile?98:106;
- templates.forEach((b,k)=>{
+ signals().templates.forEach((b,k)=>{
    const y=topY+k*gapY;
    const fillP=seg(p,.1+k*.12,.58+k*.12);
    const done=p>.62;
@@ -156,7 +156,7 @@ function voiceCompareAct(s,p,isOov,mobile){
 }
 
 function voicePlate(i,p,poster,mobile=false,live=false){
- const s=examples[voiceLabel(i)];
+ const s=signals().examples[voiceLabel(i)];
  if(poster||i===0){
    const reveal=poster?.45:seg(p,.04,.78);
    const phase=p*10;
@@ -175,7 +175,7 @@ function voicePlate(i,p,poster,mobile=false,live=false){
    if(!mobile){
      h+=tx(x+w*.28,y+82,'第 1 音节声波',15.5,C.sub,580)+tx(x+w*.70,y+82,'第 2 音节声波',15.5,C.sub,580);
      h+=tx(142,256,'词表预存模板（3 个热力声谱）',16.5,C.sub,600,'start');
-     templates.forEach((tpl,idx)=>{
+     signals().templates.forEach((tpl,idx)=>{
        const cx=142+idx*338;
        h+=box(cx,274,312,92,C.card,14,C.purple,1.5)+
          tx(cx+22,328,tpl.word,26,C.ink,700,'start')+
@@ -220,6 +220,8 @@ function voicePlate(i,p,poster,mobile=false,live=false){
  return (mobile?'':voiceTop(s,i))+voiceCompareAct(s,p,i===3,mobile)
 }
 
-film('intro','语音识别 · 空气声波变成彩格声谱再对齐出字',
- ['录下声波','拆成热力声谱','对齐打分','新词看边界'],
- Array.from({length:4},(_,i)=>voiceLine(i)),voicePlate,.0,5.2)
+onceField(scenes,'intro',()=>{
+ const caps=Array.from({length:4},(_,i)=>voiceLine(i));
+ return makeFilm('intro','语音识别 · 空气声波变成彩格声谱再对齐出字',
+   ['录下声波','拆成热力声谱','对齐打分','新词看边界'],caps,voicePlate,.0,5.2)
+})

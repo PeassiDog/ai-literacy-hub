@@ -172,11 +172,7 @@ function wireMap(o){
  }
  function hover(e){
    if(!hoverGraph.matches||e.pointerType!=='mouse'||o.flight)return;
-   if(o.regions){
-     const slot=e.target.closest('.sectionPoint')?.dataset.group;
-     if(o.highlight!==slot){o.highlight=slot;paintChapters(o)}
-     return
-   }
+   if(o.regions)return;
    const key=pick(e,where(e));
    view.classList.toggle('validHit',!!key);
    if(!o.pinned)setMapHover(o,key===o.point.id?null:key)
@@ -248,11 +244,11 @@ function wireMap(o){
  view.addEventListener('pointerleave',()=>{
    if(o.drag||o.pinned)return;
    view.classList.remove('validHit');
-   if(o.regions){o.highlight=null;paintChapters(o)}
-   else setMapHover(o,null)
+   if(!o.regions)setMapHover(o,null)
  });
  view.addEventListener('wheel',e=>{
    if(o.drag||o.wrapper.classList.contains('mobilePanorama'))return;
+   if(o.regions&&o.cam.k===1&&view.scrollHeight>view.clientHeight+2&&!e.ctrlKey&&!e.metaKey)return;
    e.preventDefault();stopFlight(o);clearPointer(o);
    const p=where(e),dy=e.deltaMode===1?e.deltaY*17:e.deltaY;
    o.cam=zoomAt(o,o.cam,p,p,o.cam.k*Math.exp(-clamp(dy,-380,380)*.0019));mapTransform(o);saveCamera(o)

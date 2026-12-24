@@ -86,17 +86,6 @@ function phoneFrame(d,f,target){
  })
 }
 
-function mobileHills(i,p){
- let g='';
- const labels=i?['带噪样本','估计噪声','已知噪声']:['清晰图','随机噪声','带噪样本'];
- for(let j=0;j<3;j++){
-   const x=103+245*j,id=i?[6,8,5][j]:[7,5,6][j];
-   g+=framesRow(id,x,48,177,j===0?1:seg(p,(j-1)*.29,.39+(j-1)*.34))+tag(x,285,labels[j],C.ink,26);
-   if(j<2)g+=tag(x+122,147,i?(j?'对照':'→'):j?'→':'+',C.cyan,22);
-   if(i&&j>=1)g+=fade(box(x-63,88,49,41,'none',2,C.amber,2.4),seg(p,.61,.85))
- }
- return g
-}
 /* Vertical teaching plate. Generate from the same compact frame as the phone view. */
 function pocketSheet(d,time,poster=false){
  return withCinema(()=>{
@@ -107,7 +96,7 @@ function pocketSheet(d,time,poster=false){
  const [title,question]=d.title.split(' · ');
  const voice=d.id==='intro'&&f.i===0;
  const view=voice?'0 0 1200 400':root.getAttribute('viewBox');
- const chart=voice?voiceVector(examples[voiceLabel(0)]):plot;
+ const chart=voice?voiceVector(signals().examples[voiceLabel(0)]):plot;
  const ink=(x,y,s,n,c=C.ink,w=570,a='middle')=>tx(x,y,esc(s),n,c,w,a);
  let y=72;
  let h=ink(21,35,title,18,C.cyan,600,'start')+ink(399,35,(f.i+1)+' / '+d.steps.length,16,C.sub,570,'end');

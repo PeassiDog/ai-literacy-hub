@@ -13,7 +13,7 @@ function filmCover(d){
    for(let j=0;j<4;j++)v+=ln(x+w*.16,y+.22*h+j*h*.17,x+w*(j===3?.55:.84),y+.22*h+j*h*.17,c,j?3.6:5.8,j?.62:1);
    return v
  };
- const voice=(x,y,length=142,v=40,color=u)=>microform(examples[3],x,y,length,v,color,38);
+ const voice=(x,y,length=142,v=40,color=u)=>microform(signals().examples[3],x,y,length,v,color,38);
  const gate=(x,y,w=98)=>ln(x-w,y,x+w,y,l,2.1,.6)+ln(x,y-44,x,y+15,C.amber,2.65,1,'5 6');
  const contours=(from,step,fn,color,n)=>{
    const pts=Array.from({length:n},(_,j)=>[from+j*step,fn(j)]);
@@ -69,14 +69,14 @@ function filmCover(d){
     [[175,57],[477,57],[477,165],[175,165]].forEach(([x,b],j)=>ink+=stop(x,b,[a,p,g,y][j],22));
     ink+=arrowTo(287,349,57,a)+arrowTo(353,291,165,g);tone=g;break;
  case 'deepfake':
-    ink+=recordedPresenter(185,99,0,true)+microform(examples[3],309,110,156,52,u,55)+
+    ink+=recordedPresenter(185,99,0,true)+microform(signals().examples[3],309,110,156,52,u,55)+
       shape('M533 52l49 19v36q0 48 -49 67q-49 -19 -49 -67V71Z',C.card,g,3)+path('M508 108l17 18l31 -37',g,6);tone=g;break;
 
  case 'intro':{
-    const sample=examples[3];
+    const sample=signals().examples[3];
     ink+=micGlyph(88,108,u,.95)+box(144,44,232,128,C.card,13,u,1.8)+listenGrid(sample,160,64,200,88,u)+
       arrowTo(388,432,108)+box(444,44,148,132,C.card,13,g,2)+
-      listenGrid(templates[0],462,62,112,62,g)+
+      listenGrid(signals().templates[0],462,62,112,62,g)+
       title(518,158,'你好 ✓',g,24);
     tone=u;break
  }
@@ -96,8 +96,8 @@ function filmCover(d){
       arrowTo(222,270)+title(330,122,'猜错',C.red,30)+ln(292,134,368,86,C.red,3.6)+
       arrowTo(384,436,110,g)+title(524,122,'纠偏 → 熟 ✓',g,26);tone=g;break;
  case 'cluster':{
-    const st=movieCluster.states[movieCluster.states.length-1];
-    movieCluster.pts.forEach(([x,yy],idx)=>{
+    const st=diagramSamples.movieCluster.states[diagramSamples.movieCluster.states.length-1];
+    diagramSamples.movieCluster.pts.forEach(([x,yy],idx)=>{
        ink+=circ(62+(x-250)*.78,24+(yy-80)*.62,6.2,[u,g,y][st.labels[idx]],.9,C.base,1)
     });
     st.centers.forEach(([x,yy],k)=>ink+=put(shape('M0 -9L8 0L0 9L-8 0Z',[u,g,y][k],'#FFF',1.6),62+(x-250)*.78,24+(yy-80)*.62));
@@ -179,8 +179,8 @@ function filmCover(d){
     ink+=arrowTo(292,374)+box(418,81,59,59,g,7);tone=g;break;
  case 'fit':{
     const Y=a=>a*.72-15;
-    ink+=contours(101,4.35,j=>Y(curves.fit(j/10)),g,101)+contours(101,43.5,j=>Y(curves.ys[j]),y,11);
-    curves.ys.forEach((v,i)=>ink+=dot(101+i*43.5,Y(v),l,5));tone=g;break
+    ink+=contours(101,4.35,j=>Y(diagramSamples.curves.fit(j/10)),g,101)+contours(101,43.5,j=>Y(diagramSamples.curves.ys[j]),y,11);
+    diagramSamples.curves.ys.forEach((v,i)=>ink+=dot(101+i*43.5,Y(v),l,5));tone=g;break
  }
  case 'metrics':{
     const m=confusionCounts(.5);
@@ -193,9 +193,9 @@ function filmCover(d){
  }
  case 'threshold':
     ink+=gate(320,153,235);
-    for(const [j,v]of testScores.entries()){
+    for(const [j,v]of digitCases().testScores.entries()){
       const x=100+440*(v-.2)/.6;
-      ink+=targets[j]?circ(x,101-j%5*10,5,y,.85):circ(x,111-j%5*10,4.5,u,.78)
+      ink+=digitCases().targets[j]?circ(x,101-j%5*10,5,y,.85):circ(x,111-j%5*10,4.5,u,.78)
     }
     ink+=ln(320,37,320,166,y,3,1,'4 6')+title(320,198,'门槛 0.50',y,24);tone=p;break;
  case 'compress':

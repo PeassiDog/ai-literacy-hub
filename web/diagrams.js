@@ -21,15 +21,6 @@ function teachingWave(s,x,y,w,height,c){
  return '<path d="'+line+'" fill="none" stroke="'+c+'" stroke-width="'+r2(Math.max(.92,w/px*.71))+'" stroke-linecap="round"/>'
 }
 function glyphCircle(x,y,r,stroke,width=2){return circ(x,y,r,'none',1,stroke,width)}
-function trueClock(x,y,r,p){
- let g=glowDisk(r,p.a)+glyphCircle(0,0,r,p.a,2.3);
- for(let i=0;i<12;i++){
-   let v=i*Math.PI/6,rr=i%3?r*.88:r*.80;
-   g+=ln(Math.sin(v)*rr,Math.cos(v)*rr,Math.sin(v)*r*.95,Math.cos(v)*r*.95,p.a,i%3?1.05:2.5)
- }
- return put(g+ln(0,0,0,-r*.68,p.ink,2.45)+ln(0,0,0,r*.53,p.b,4)+circ(0,0,3.8,p.ink),x,y)
-}
-function glowDisk(r,c){return circ(0,0,r*1.2,c,.052)+circ(0,0,r*.82,c,.065)}
 /* 02 自动化 vs 人工智能：同一间傍晚书房实景双照对比 */
 diagram('x01','trigger',426,536,({q,p,W,mid,key,label,frame,photo,footer})=>{
  let g=label(mid,q?34:40,'同样让台灯自动亮起：普通自动化与 AI 的差别',q?18:23,p.ink,660);
@@ -328,11 +319,12 @@ diagram('u11j-1','claim',381,479,({article,q,p,W,mid,label,group,footer})=>{
  }
  g+=glyphCircle(centers[1],y,q?46:49,p.line,2)+label(centers[1],y+20,'？',62,p.b,620);
  centers.forEach((m,j)=>{
-   const [title,text]=words[j].split('：');
+   const colon=words[j].indexOf('：');
+   const title=colon<0?'':words[j].slice(0,colon);
+   const text=words[j].slice(colon+1);
    g+=label(m,q?211:207,title,q?20:22,j?p.b:p.a,625);
-   const [claim,proof]=text.split('（');
-   g+=group(m,q?262:250,claim,q?9:19,q?18:22,p.ink,595)
-      +group(m,q?329:289,'（'+proof,q?10:19,q?17:19,p.sub,535)
+   // Wrap the complete source sentence, including any parenthetical evidence.
+   g+=group(m,q?296:263,text,q?10:20,q?17:21,p.ink,560)
  });
  return g+footer(words[2],lineWrap(words[2],18))
 });

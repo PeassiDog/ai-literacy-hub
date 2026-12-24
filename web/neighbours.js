@@ -48,7 +48,7 @@ function ballotAction(kind,k){
    knnState.show=next;$('.workbench').hidden=next;area.hidden=!next;
    $$('.methodTabs button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===k)));
    const lb=$('.labFold summary b');if(lb)lb.textContent=next?'多看几个邻居，判断会变吗':experiments.get('u9j-8').title;
-   arrive(next?area:$('.workbench'),4,transitions.change);return
+   appear(next?$('.voteOutcome'):$('.labImage'));return
  }
  if(![1,3,5].includes(k))return;
  if(knnState.votes===k)return;

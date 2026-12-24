@@ -40,7 +40,7 @@ function browsePaper(o,n,instant=false){
    }
  }
  if(!instant){
-   tween(p.space.firstElementChild,{opacity:0,transform:'translateX('+Math.sign(p.order-old)*4+'px)'},{opacity:1,transform:'none'});
+   tween(p.space.firstElementChild,{opacity:.76,transform:'translateX('+Math.sign(p.order-old)*6+'px)'},{opacity:1,transform:'none'});
    if(history.state?.layer?.name==='peek')trackLayer('peek',{order:p.order})
  }
 }

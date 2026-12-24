@@ -559,7 +559,7 @@ wordPlot('gan',({q,p,W,mid,head,label,key,beam,group,rule,units})=>{
  return {art,h:432}
 });
 wordPlot('sample',({q,p,mid,head,label,key,rule,units})=>{
- const audio=examples[3].audio;
+ const audio=signals().examples[3].audio;
  const raw=atob(audio),ints=Array.from({length:16},(_,i)=>{
     const j=44+(1600+i)*2,n=raw.charCodeAt(j)+raw.charCodeAt(j+1)*256;
     return n>=32768?n-65536:n

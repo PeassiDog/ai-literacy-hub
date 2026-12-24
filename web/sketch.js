@@ -1,37 +1,15 @@
 /* The same 8 x 10 grid, feature transform and learned parameters as the film. */
-const digitRows=10,digitCols=8;
 function guessPattern(bits,round=10){
  let left=0,right=0,total=0;
  for(let k=0;k<80;k++)if(bits[k]==='1'){
    total++;if(k>=48&&k<72){if(k%8<4)left++;else right++}
  }
- const q=predictWriting(lessons[round].w,{x:[left/6,right/6,1]});
+ const q=predictWriting(getWritingLessons()[round].w,{x:[left/6,right/6,1]});
  const two=Math.round(q*1000);
  return {left,right,total,two,three:1000-two,score:q,guess:q>=.5?2:3}
 }
 const emptyDigits='0'.repeat(80);
 const digitLab={bits:emptyDigits,stack:[],active:true,index:0,drag:null};
-function sketchPanel(a){
- const show=digitLab.active;
- const controls='<div class="methodTabs" role="group" aria-label="数字识别实验">'+
-      btn('labMode:0','看训练','methodButton','','aria-pressed="'+!show+'"')+
-      btn('labMode:1','亲手写','methodButton','','aria-pressed="'+show+'"')+'</div>';
- const cells=Array.from({length:digitRows},(_,row)=>{
-   return '<div class="pixelLine" role="row">'+Array.from({length:digitCols},(_,col)=>{
-     const k=row*8+col,area=row<6||row>=9?'':col<4?'leftBox':'rightBox';
-     return '<button type="button" role="gridcell" class="inkCell '+area+'" aria-label="第'+(row+1)+'行，第'+(col+1)+'列'+(area?(col<4?'，左框':'，右框'):'')+'" aria-selected="false" tabindex="'+(k===digitLab.index?'0':'-1')+'" data-pixel="'+k+'"></button>'
-   }).join('')+'</div>'
- }).join('');
- const panel='<div class="handStage"'+(show?'':' hidden')+'><div class="drawSheet">'+
-   '<div class="writeGrid" role="grid" aria-label="手写 2 或 3，方向键选择格子，空格或回车点亮或擦除">'+cells+'</div>'+
-   '<div class="drawLabels"><span>左下折角 <b>0</b></span><span>右下弯弧 <b>0</b></span></div></div>'+
-   '<div class="prediction"><div class="handHead"><span>训练 10 轮后</span>'+ib('inkUndo','undo','撤销上一笔','inkUndo',18)+btn('inkClear','清空','inkClear')+'</div>'+
-   '<div class="handGuess" role="status" aria-live="polite"></div>'+
-   '<div class="scores">'+[2,3].map(k=>'<div class="digitScore" data-value="'+k+'"><b>'+k+'</b><div class="scoreBar"><i></i></div><strong>—</strong></div>').join('')+'</div>'+
-   '<div class="handSamples"><span>试用原图</span>'+btn('inkSample:2','2')+btn('inkSample:3','3')+'</div>'+
-   '<div class="noTraining">它只数框里的亮格。改动框外笔画，分数会变吗？</div></div></div>';
- return {panel,controls}
-}
 function setInk(next,keep=false){
  const d=digitLab;
  if(typeof next!=='string'||!/^[01]{80}$/.test(next)||next===d.bits)return;

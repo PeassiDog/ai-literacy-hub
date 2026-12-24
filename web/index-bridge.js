@@ -1,19 +1,4 @@
 /* A question can lead to a definition, a skill path or the original source. */
-const primer='人工智能素养，是理解 AI 怎样工作，知道何时可以用、怎样核实结果，并能对自己的选择负责。';
-const fieldIntro=[
- '人决定目标和取舍，保护自己和他人的隐私、尊严和权利。',
- '使用技术时，既看谁能得到帮助，也看资源消耗和对未来的影响。',
- '从输入到结果，弄懂机器怎样学习、怎样判断，以及什么时候容易出错。',
- '理解智能工具怎样改变生活、工作与公共服务，反过来社会需求也会改变技术。',
- '先把需求说清楚，再拆成可以完成和检查的小任务，分清人和工具各做什么。',
- '清楚地表达要求，根据回答补足条件、纠正错误，逐步接近目标。',
- '核对来源和事实，检查前后是否说得通、放在这里是否适用。',
- '检查哪一步有效、哪里出了错，验证改法能否用在下一次任务上。',
- '把问题拆成小步骤，保留关键线索，写成可执行的规则，再用结果检验。',
- '把人、设备、数据和环境放在一起看，追踪一处改变会怎样影响其他环节。',
- '先找证据和前提，再判断结论是否成立、有没有遗漏其他可能。',
- '从真实需要出发，组合已有能力，试做、验证，再决定怎样改进。'
-];
 const indicators=cells.filter(c=>c.stage==='小学');
 const guideWords=[
  ['lit','人工智能素养',primer,'AI素养 AI通识 素养图谱 人工智能素养知识图谱 人工智能通识 知识框架 课程框架 rengongzhinengsuyang rgznsy'],
@@ -25,17 +10,7 @@ const guideWords=[
  ][i]]),
  ...books.map((b,i)=>['book'+i,b.title,['四个维度、十二项指标，分别列出小学、初中和高中的具体要求。','通识教育的培养目标、课堂教学、评价和保障。','生成工具在不同学段的使用范围，以及学生、教师、学校与家长的注意事项。','教育部等五部门于 2026 年印发，涉及课程普及、学习支持、共创共享和教育安全。'][i],['AI素养框架 素养框架 人工智能素养框架 2026素养框架 中小学生人工智能素养框架','通识指南 通识教育指南 人工智能通识教育指南 2025通识教育指南','生成式使用指南 生成式人工智能使用指南 使用指南 2025生成式使用指南','人工智能加教育行动计划 AI教育行动计划 行动计划 人工智能教育行动计划'][i]])
 ].map(([key,name,d,aliases])=>[key,name,d,[name,...aliases.split(' ')].map(norm)]);
-const lookupCache=new Map();
 function lookupAll(input){
- if(input.length>90)return searchLibrary(input);
- const hit=lookupCache.get(input);
- if(hit)return hit;
- const results=searchLibrary(input);
- if(lookupCache.size>=24)lookupCache.delete(lookupCache.keys().next().value);
- lookupCache.set(input,results);
- return results
-}
-function searchLibrary(input){
  const q=norm(input),part=short(q)||q;
  if(q.length>=10){
     const straight=searchIndex.find(t=>t.word&&(t.body===q||t.body.replaceAll(t.s,'')===q));
@@ -187,31 +162,4 @@ function searchLibrary(input){
  lead[0].comparison=pair.summary;
  lead[0].comparisonId=pair.code;
  return lead
-}
-function openGuide(key){
- if(typeof key!=='string'||!key)return;
- if(/^stage[012]$/.test(key)){
-    const diff=page!=='atlas'||filterStage!==stageLabels[+key[5]];
-    if(diff)push();
-    page='atlas';railTab='index';filterStage=stageLabels[+key[5]];
-    show();changePage(1);if(diff)saveRoute();else syncRoute();
-    return
- }
- if(/^use[012]$/.test(key)){otherAction('ref',key,null);return}
- if(key.startsWith('book')){
-   const next=Number(key.slice(4));
-   if(page!=='docs'){push();page='docs';railTab='index';bookIndex=next;show();saveRoute()}
-   else{bookIndex=next;otherPage();area.scrollTop=0;syncRoute()}
-   return
- }
- if(page!=='atlas'){push();page='atlas';railTab='index';filterStage='';show();saveRoute()}
- else{filterStage='';otherPage();area.scrollTop=0;syncRoute()}
- if(key==='lit'){
-   const el=document.createElement('div');el.className='wordnote';el.innerHTML='<span>'+primer+'</span>'+ib('dismissIntro','close','收起定义');$('.mapMast').after(el);arrive(el,5);return
- }
- if(key.startsWith('dimension')){
-   const j=+key.slice(9),el=$('[data-group="'+j+'"]');
-   el?.scrollIntoView({block:'nearest'});if(el)arrive(el,4);return
- }
- showGroup(key)
 }

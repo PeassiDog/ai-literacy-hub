@@ -5,6 +5,8 @@ function silence(){
  voiceSweep?.cancel();voiceSweep=null;
  if(!sound)return;
  const el=sound.opener;sound.pause();
+ sound.onplaying=sound.onerror=sound.onended=null;
+ sound.removeAttribute('src');sound.load();sound.opener=null;
  if(el?.isConnected)soundLabel(el,false)
 }
 function saySignal(){

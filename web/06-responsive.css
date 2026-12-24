@@ -1,10 +1,5 @@
 /* Single responsive cascade across desktop, tablet, mobile, and landscape. */
 @media (max-width:1100px) {
-  #mast {gap:8px;padding:7px 12px}
-  #mast nav {--width:74px}
-  .identity {gap:2px}
-  .tools {padding-left:6px}
-  .startGuide {flex-direction:column;align-items:flex-start;padding:12px 38px 12px 18px;gap:10px}
   .mapMast {grid-template-columns:1fr}
   .mapMast .choices {grid-column:1;grid-row:auto;margin-top:10px}
   .atlasView {--dim:82px;--fork:24px;--label:152px;padding-inline:20px}
@@ -25,11 +20,6 @@
 }
 @media (max-width:820px) {
   :root {--gutter:20px;--title:27px}
-  #mast {grid-template-columns:auto minmax(0,1fr) auto;gap:6px 8px;padding:6px 10px}
-  #mast nav {grid-row:2;grid-column:1/-1;width:100%}
-  .tools {padding:0}
-  .tools::before {display:none}
-  #matches,.searchExit {position:fixed;inset:54px 10px auto;width:auto;max-height:min(76vh,calc(100vh - 64px));max-height:min(76dvh,calc(100dvh - 64px))}
   .entryPage h1 {margin-top:18px}
   .entryPage .lede {font-size:16.5px}
   .readerTop {padding-block:5px}
@@ -48,14 +38,13 @@
   .gradePage {grid-template-columns:1fr}
   .dictionaryRow,.bookmarkRow {grid-template-columns:1fr auto;gap:6px;padding-inline:6px}
   .dictionaryRow>span,.bookmarkRow>span {grid-column:1}
-  .dictionaryRow .ico {grid-column:2;grid-row:1/3;align-self:center}
+  .dictionaryRow:after {grid-column:2;grid-row:1/3;align-self:center}
   .handStage {grid-template-columns:1fr;gap:14px;padding:0 12px 18px}
   .drawSheet {max-width:415px;justify-self:center;padding-top:14px}
   .sourceDoors {grid-template-columns:1fr}
-  #popup #player,.returning .player {width:min(100%,640px)}
+  #popup #player {width:min(100%,640px)}
   /* Map layout */
   .universe {flex-direction:column}
-  .startGuide {padding:12px 36px 12px 16px;margin-block:8px 4px;width:calc(100% - 24px)}
   .topicDock,.chapterIndex {width:100%;padding:0 18px 18px;border-top:1px solid var(--rim);border-left:0}
   .topicDock {padding-bottom:0;max-height:54px}
   .regions .topicDock {display:none}
@@ -75,8 +64,8 @@
   .lensMeta {font-size:12.5px}
   .entryPage,.splitEntry {padding:10px 18px 64px}
   .conceptLens {border-left:0}
-  .lensFold,.lensStar,.lensPlayBtn,.lensStepBtn,.lensTermChip,.lensRelRow,.lensDeepBtn,.lensReadBtn,.lensMiniBtn,.lensZoomBtn {min-height:42px}
-  .lensStar,.lensZoomBtn {width:42px;min-width:42px}
+  .lensFold,.lensStar{min-height:42px}
+  .lensStar{width:42px;min-width:42px}
   .dockTop {margin:0}
   .define {margin:6px 0 14px}
   .chapterHead {padding-block:10px}
@@ -88,18 +77,6 @@
 }
 @media (max-width:640px) {
   :root {--gutter:16px;--title:24px;--body:16px;--radius:16px}
-  #mast {gap:5px 6px;padding:5px 8px}
-  .wideName {display:none}
-  .shortName {display:inline}
-  .topLink {font-size:14px;min-height:42px}
-  .logo {width:24px;height:24px}
-  .brand {padding:0 4px 0 2px;font-size:15px;gap:6px}
-  .find>.ico {margin-inline:11px 5px;width:16px}
-  .find {min-height:38px}
-  .find input {height:36px;font-size:15px;padding-right:4px}
-  .find input::placeholder {font-size:13px}
-  .find.typed {position:absolute;inset:5px 8px auto;grid-column:1/-1;justify-self:stretch;width:auto;z-index:3}
-  #matches,.searchExit {inset-inline:6px;padding:8px}
   .readerTop {gap:4px;padding:4px 0}
   .readerTop .lensMeta {white-space:normal;line-height:1.36;overflow:visible;text-wrap:balance;line-break:strict}
   .readerTop .lensMetaRow>.returnPill {flex:none}
@@ -185,7 +162,7 @@
   .bookBody small {overflow-wrap:anywhere}
   .films {gap:14px}
   #mapPanel {padding:0 16px 18px}
-  #popup,.returning {padding:0 4px 8px;max-width:99vw;width:99vw}
+  #popup {padding:0 4px 8px;max-width:99vw;width:99vw}
   .bigHead {padding:4px 6px}
   .bigHead h2 {font-size:14.5px}
   .bigHead>div {gap:0}
@@ -200,23 +177,11 @@
   .digitCase {gap:10px}
   .digitCase .miniFigure {width:40px}
   /* Mobile Map layout */
-  .startGuide {padding:11px 34px 11px 13px;margin:8px auto 4px;width:calc(100% - 20px);border-radius:15px}
-  .guideMainRow {flex-direction:column;align-items:flex-start;gap:8px}
-  .homeQuickRow {gap:5px;padding-top:7px}
-  .quickPill {font-size:12px;padding:3px 9px;min-height:32px}
-  .globeRegions[data-fit=mini] {padding-bottom:94px}
   .titleEn {margin-left:6px;font-size:12px;padding:2px 8px}
   .dictFilterBar {width:100%;border-radius:16px}
   .dictFilterBar button {flex:1 1 44%;padding:5px 8px;font-size:13px}
   .filmModeChoices {width:100%;border-radius:16px}
   .filmModeChoices button {flex:1 1 44%;padding:5px 8px;font-size:13px}
-  .startGuide h1 {font-size:16.5px}
-  .startGuide p {font-size:12px;line-height:1.5;margin-top:4px}
-  .guideClose {top:2px;right:2px}
-  .guideActions {width:auto;display:flex;flex-wrap:wrap;gap:6px}
-  .guideActions button {font-size:13px;padding:4px 14px;min-height:38px;white-space:nowrap;line-height:1.25;text-align:center}
-  .regions.mobilePanorama .cameraStrip {justify-content:center}
-  .guideActions .ico {display:none}
   .cameraStrip {padding-inline:6px;gap:4px}
   .atlasLens {padding:2px;gap:1px}
   .atlasLens button:not(.ib) {padding-inline:7px;font-size:12px}
@@ -236,8 +201,6 @@
   .lensChapName {display:none}
   .entryPage,.splitEntry {padding:8px 16px 60px}
   .entryPage p.cnProse,.rigorBox p.cnProse {line-height:1.86}
-  .lensBody {padding:12px}
-  .lensActions {grid-template-columns:1fr}
   .closeMapView {gap:7px;inset:0 0 58px;padding:8px 8px 0}
   .paperSteps {gap:3px}
   .goSheet {padding:4px 2px;min-width:52px;font-size:12px}
@@ -248,9 +211,6 @@
 }
 @media (max-width:380px) {
   :root {--gutter:12px}
-  #mast {padding-inline:5px;column-gap:4px}
-  .brand {font-size:14px}
-  .logo {display:none}
   #player .voiceTools button {font-size:12px;padding-inline:6px}
   #player .voiceTools small {font-size:11px}
   .crumb {font-size:12px;gap:3px}
@@ -263,22 +223,10 @@
   .inner {padding-inline:12px}
   .mapBar {gap:2px}
   .mapBar .choices button {padding-inline:4px}
-  .startGuide h1 {font-size:15.5px}
-  .guideActions button {font-size:12px}
   .cameraStrip {padding-inline:4px}
   .atlasLens button:not(.ib) {font-size:11.5px;padding-inline:6px}
 }
 @media (min-width:540px) and (max-height:530px) {
-  #mast {display:flex;gap:4px;padding:3px 6px}
-  .brand strong,.tools::before,.find>.ico {display:none}
-  .topLink {font-size:clamp(11.5px,1.8vw,13.5px);padding:0;min-height:42px}
-  .logo {display:block;width:26px}
-  .brand {padding:0 2px}
-  #mast nav {width:clamp(230px,42vw,370px)}
-  .find {flex:1 1 130px;padding-left:10px;min-width:0;min-height:38px}
-  .find input {height:36px}
-  .find input::placeholder {font-size:12px}
-  #matches,.searchExit {position:fixed;inset:46px 8px auto;width:auto;max-height:calc(100vh - 52px);max-height:calc(100dvh - 52px)}
   .readerTop {padding-block:2px}
   .mobileCaption {display:block}
   #player .canvas {display:grid;grid-template-columns:56% minmax(0,1fr);align-items:center}
@@ -291,12 +239,46 @@
   .mapBar {position:static}
   .bookBody h2 {margin-top:14px}
   #popup .bigHead h2 {font-size:14px}
-  .startGuide {margin:6px auto;padding:8px 34px 8px 16px}
-  .startGuide h1 {font-size:16px}
-  .startGuide p {font-size:12px}
-  .guideActions button {font-size:12.5px;padding-inline:10px;min-height:42px}
   .cameraStrip {padding-block:4px}
   .closeMapView {inset:0 0 54px;padding:2px 6px;gap:3px}
   .goSheet {flex-direction:row;gap:3px;min-height:42px;padding:0 6px;font-size:12px}
   .shortGraph .flyPaper>svg {max-height:none}
+}
+
+/* Keep navigation within thumb reach, away from the reading toolbar. */
+@media (max-width:820px) and (min-height:531px), (max-width:539px) {
+ .chapterCard .lensTop {min-height:47px;gap:6px}
+ .chapterCard .lensMeta {min-width:0}
+ .entryPage .topActions .ib {min-width:39px;width:39px;height:40px}
+ .entryPage .readerTop {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;margin-inline:0}
+ .entryPage .readerTop .lensMeta {display:flex;min-width:0;flex-wrap:nowrap;line-height:1.45}
+ .entryPage .readerTop .lensMeta>span {font-size:12px;line-break:strict}
+ .entryPage .topActions .atlasJumpPill {min-width:39px;min-height:39px;padding-inline:9px}
+ .entryPage .readerTop .returnPill {min-height:39px}
+ .entryPage .readerTop .returnPill:not(.atlasJumpPill) {padding-inline:8px}
+ .mediaSteps .mediaCue {min-height:44px}
+ .mediaTools .mediaBtn {min-height:40px}
+}
+@media (max-width:540px) {
+ .readerTop .topActions .atlasJumpPill span {position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+ .readerTop .topActions .atlasJumpPill .ico {display:block;width:18px;height:18px}
+ .entryPage .topActions {gap:1px}
+ .entryPage .readerTop .lensMeta>span {font-size:11.75px}
+}
+@media(max-width:360px) {
+ .entryPage .readerTop .lensMeta>span {font-size:11px}
+ .entryPage .readerTop .topActions .ib {min-width:34px;width:34px}
+}
+
+@media(max-width:640px){
+ .conceptLensBody {scrollbar-gutter:auto}
+ .lensMeta {font-size:12px}
+ .filmGroupRow {scroll-padding-inline:16px}
+ .filmGroupRow .filmChip {min-width:max-content}
+ .mediaBar .mediaBtn {padding-inline:12px}
+ .mediaBar .mediaScrubWrap {height:42px}
+ .mediaSteps {padding-top:3px}
+ .mediaSteps .mediaCue i {min-width:18px}
+ .entryPage .readerTop .topActions .ib {border-radius:12px}
+ .toolbar .returnPill {padding-inline:8px}
 }
