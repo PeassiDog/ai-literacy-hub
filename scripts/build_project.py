@@ -1,6 +1,6 @@
-"""从本地 JSON 和网页源码生成单个离线 HTML。仅使用 Python 标准库和 Node.js。"""
-import ast
+"""从本地 JSON 和网页源码生成线上/离线通用入口 index.html 与五个按需模块（web/dist/）。仅使用 Python 标准库和 Node.js。"""
 import base64
+import gzip
 import hashlib
 import json
 from pathlib import Path
@@ -10,18 +10,18 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
-TASK = ROOT / '00_规范与借鉴' / '改进任务书_最高规格美学与全量定稿文案.md'
 DATA = ROOT / 'data'
 WEB = ROOT / 'web'
 TARGET = ROOT / 'index.html'
 STYLES = [
     '01-tokens.css', '02-shell.css', '03-reader.css',
-    '04-graph.css', '05-views.css', '06-responsive.css',
+    '04-graph.css', '05-views.css', '06-responsive.css', '07-overview.css', '08-workspace.css', '09-collections.css',
 ]
-SCRIPTS = """icons signal motion tutor speech exhibits lab lookup
-language readings finder concepts relevance kinetic canopy plates diagrams phone practice sketch
-neighbours contrast evidence covers pages index-bridge pronounce constellation space
-emblems marks preview explore depth chapter-view context trial-figures term wordplates encyclopedia""".split()
+SEARCH = "lookup language readings finder concepts relevance index-bridge".split()
+SCRIPTS = """icons modules library geometry labels signal motion tutor speech exhibits lab
+kinetic canopy media plates diagrams phone practice sketch
+neighbours contrast evidence covers pages choices dictionary gallery documents pronounce constellation space
+emblems marks preview explore depth chapter-view context trial-figures term wordplates session shell reader navigation player search-panel events encyclopedia""".split()
 
 # 各章稳定 ID 顺序（全部 10 章均已按执行框架排为小学→初中→高中单调递进）
 SEQUENCE = [
@@ -79,46 +79,7 @@ def corpus():
 
 
 def sources():
-    return {name: (WEB / (name + '.js')).read_text('utf-8') for name in SCRIPTS}
-
-
-def manuscript():
-    """直接读取第四章的字段值。结构或条目数改变时停止，避免漏验。"""
-    text = TASK.read_text('utf-8-sig')
-    chapters, fields, scenes = [], {}, {}
-    for line in text.splitlines():
-        if line.startswith('| **第') and '航道' in line:
-            lane, item, guide, _ = [s.strip(' *') for s in line.strip('|').split('|')]
-            index, name = item.split(' ', 1)
-            if int(index) != len(chapters) + 1:
-                raise ValueError(f'任务书章序不连续 {index}')
-            chapters.append(dict(name=name, lane=lane, guide=guide))
-    block = text.split('### 4.3 ', 1)[1].split('### 4.4 ', 1)[0]
-    for line in block.splitlines():
-        if line.startswith('#### '):
-            article = line.split('`')[1]
-        elif line.startswith('- **`'):
-            _, path, _, value, _ = line.split('`')
-            target, attr = path.split('.') if '.' in path else (article, path)
-            fields.setdefault(target, {})[attr] = json.loads(value)
-    block = text.split('### 4.4 ', 1)[1].split('### 4.5 ', 1)[0]
-    for line in block.splitlines():
-        if line.startswith('#### '):
-            name, anchor = line.split('`')[1:4:2]
-            script = scenes[name] = dict(unit=anchor.split(' ')[0], caps=[])
-        elif line.startswith('- **动画总标题'):
-            script['title'] = line.split('`')[1]
-        elif line.startswith('- **5 步按钮名'):
-            script['steps'] = ast.literal_eval(line.split('`')[1])
-        elif re.match(r'  [1-5]\. `', line):
-            script['caps'].append(line.split('`')[1])
-    if (len(chapters), len(fields), len(scenes)) != (10, 30, 10) or any(
-        len(s['steps']) != 5 or len(s['caps']) != 5 or not s['title'] for s in scenes.values()
-    ):
-        raise ValueError('任务书第四章的章节、正文或动画定稿不完整')
-    if sum(map(len, fields.values())) != 66:
-        raise ValueError('任务书 4.3 应含 29 组、30 篇、66 个字段')
-    return chapters, fields, scenes
+    return {name: (WEB / (name + '.js')).read_text('utf-8') for name in SCRIPTS + SEARCH + ['search-engine']}
 
 
 def check_data(data):
@@ -195,7 +156,7 @@ def check_data(data):
             raise ValueError(f'参考文献包含非权威或动效库来源 {sk}: {sv.get("title", "")}')
     media = data.get('media') or {}
     gallery = media.get('gallery') or []
-    media_dir = TARGET.parent / '可视化原理图'
+    media_dir = ROOT / '可视化原理图'
     if gallery:
         if len(gallery) < 158 or (media.get('total') and len(gallery) != media['total']):
             raise ValueError(f'media_manifest 数量异常: {len(gallery)} vs total={media.get("total")}')
@@ -281,7 +242,7 @@ def check(data=None, code=None):
     if code is None:
         code = sources()
     if {p.name for p in WEB.glob('*.css')} != set(STYLES):
-        raise ValueError('样式文件与六个指定模块不一致')
+        raise ValueError('样式文件与指定模块不一致')
     if any((WEB / name).exists() for name in ('iris.js', 'topography.js')):
         raise ValueError('未完成空壳脚本合并')
     for name, js in code.items():
@@ -290,83 +251,243 @@ def check(data=None, code=None):
     return {**check_data(data), **check_copy(data, code), **check_interface(code)}
 
 
-def assemble(data=None, code=None):
-    if data is None:
-        data = corpus()
-    if code is None:
-        code = sources()
-    css = '\n'.join((WEB / name).read_text('utf-8') for name in STYLES)
-    prons = load('pronunciations')
-    pron_meta = {k: {kk: vv for kk, vv in v.items() if kk != 'audio'} for k, v in prons.items()}
-    pron_audio = {k: v['audio'] for k, v in prons.items() if 'audio' in v}
-    corpus_js = 'window.__CORPUS_DATA__=' + inline(data) + ';\n'
-    audio_js = 'window.__AUDIO_BANK__=' + inline(pron_audio) + ';\n'
-    app_js = '\n'.join(code[name] for name in SCRIPTS)
-    app_js = app_js.replace('SIGNAL_DATA', inline(load('signals')))
-    app_js = app_js.replace('SPOKEN_EXAMPLES', inline(pron_meta))
-    for label, chunk in (('corpus.js', corpus_js), ('app.js', app_js), ('audio.js', audio_js)):
-        subprocess.run(['node', '--check'], input=chunk.encode('utf-8'), check=True)
-        if re.search(r'https?://|@import|url\(\s*["\x27]?//|fetch\s*\(|XMLHttpRequest|WebSocket', chunk, re.I):
-            raise ValueError(f'{label} 中出现了外部依赖')
-    template = (WEB / 'index.html').read_text('utf-8')
-    if not all(rule in template for rule in ('Content-Security-Policy', "default-src 'none'", "connect-src 'none'")):
-        raise ValueError('离线页缺少内容安全策略')
-    scripts_tag = (
-        '<script defer src="web/dist/corpus.js" onerror="window.__ATLAS_FAIL__&&window.__ATLAS_FAIL__(\'词条数据包下载中断，请点击重新加载\')"></script>\n'
-        '<script defer src="web/dist/app.js" onerror="window.__ATLAS_FAIL__&&window.__ATLAS_FAIL__(\'网页主程序下载中断，请点击重新加载\')"></script>'
-    )
-    boot_stats = f"{len(data['articles']) + len(data['words'])} 个词条与 {data['media'].get('total', 0)} 份原理图解"
-    doc = template.replace('/* BOOT_STATS */', boot_stats).replace('/* STYLES */', css).replace('<!-- BUNDLE_SCRIPTS -->', scripts_tag)
-    if re.search(r'https?://|@import|<link\s+|url\(\s*["\x27]?//|fetch\s*\(|XMLHttpRequest|WebSocket', doc, re.I):
-        raise ValueError('离线页中出现了外部依赖')
-    for m in re.finditer(r'<script[^>]+src=["\']([^"\']+)["\']', doc, re.I):
-        if not m.group(1).startswith('web/dist/'):
-            raise ValueError(f'不允许的外部脚本路径 {m.group(1)}')
+def compile_overview(data, code, logo):
+    # Read only the literal registration tables. No browser shims or parallel markup.
+    sets = re.findall(r'const (?:B1_DATA|data)=(\[.*?\]);', code['trial-figures'], re.S)
+    if len(sets) != 5:
+        raise ValueError('互动图目录未完整读取')
+    practice_ids = re.findall(r"^adjust\('([^']+)'", code['practice'], re.M)
+    programs = [
+        "const DATA=" + inline({k:data[k] for k in ('chapters', 'sections', 'cells')}) + ";",
+        "const {sections,cells}=DATA,words={length:" + str(len(data['words'])) + "};",
+        "const articles=" + inline([{k:r[k] for k in ('id','title','section','cell')} for r in data['articles']]) + ";",
+        code['library'][code['library'].index('function onceField'):code['library'].index('const DATA=')],
+        "const K=by(cells,'key');",
+        code['icons'][code['icons'].index('const esc='):], code['shell'].splitlines()[0],
+        code['kinetic'][code['kinetic'].index('function appearance('):code['kinetic'].index('function systemLook(')],
+        code['canopy'][code['canopy'].index('const inks='):code['canopy'].index('function fineFork(')],
+        code['space'].split('const routes=')[0], code['documents'].splitlines()[0],
+        next(x for x in code['explore'].splitlines() if x.startswith('const shortIndex=')),
+        next(x for x in code['preview'].splitlines() if x.startswith('const mapInk=')),
+        "const trialCards=[" + ','.join(sets) + "].flatMap((rows,i)=>rows.map(r=>({id:r[0],book:i+1,name:r[1],title:r[2],lead:r[3]})));",
+        "const labTotal=trialCards.length+" + str(len(set(practice_ids))) + ";",
+        (WEB / 'overview.cjs').read_text('utf8').replace('/* BRAND_MARK */',inline(logo)),
+        "process.stdout.write(JSON.stringify([headerMarkup(),overviewMarkup(),labTotal,trialCards]));"
+    ]
+    value = subprocess.run(['node','-'], input='\n'.join(programs).encode('utf8'),
+                           stdout=subprocess.PIPE, check=True)
+    header, home, count, cards = json.loads(value.stdout)
+    if home.count('class="sectionPoint"') != len(data['chapters']) or not count:
+        raise ValueError('首屏章节不完整')
+    return header, home, cards
+
+
+def compile_titles(data, code):
+    # Cache complete ranking results, including alias flags, for canonical
+    # names. Any other query still runs the identical search algorithm.
+    fields = ('words', 'articles', 'cells', 'books', 'sections', 'language')
+    program = [
+        "const DATA=" + inline({k:data[k] for k in fields}) + ";",
+        "const {words,articles,cells,books,sections}=DATA;",
+        next(line for line in code['library'].splitlines() if line.startswith('const norm=')),
+        code['library'][code['library'].index('function by('):code['library'].index('const DATA=')],
+        "const U=by(articles,'id'),W=by(words,'id'),K=by(cells,'key'),names=by(words,'name');",
+        "const prepared=null;",
+        code['documents'].splitlines()[0], code['labels'],
+        next(line for line in code['search-panel'].splitlines() if line.startswith('const cmdAsks=')),
+        *(code[name] for name in SEARCH),
+        (ROOT / 'scripts' / 'ranked-terms.cjs').read_text('utf-8')
+    ]
+    result = subprocess.run(['node', '-'], input='\n'.join(program).encode('utf8'),
+                            stdout=subprocess.PIPE, check=True)
+    table = json.loads(result.stdout)
+    if len(table['rankedTerms']) < len(data['words']):
+        raise ValueError('预排词目数量异常')
+    return table
+
+
+def pack_library(data, code):
+    # One record per physical gallery item. All additional modules are local.
+    # Leave the source paths and the external teaching files untouched.
+    media = data['media']
+    records = {item['code']: item for item in media['gallery']}
+    assert len(records) == len(media['gallery'])
+    index = {}
+    for field in ('byWord', 'byArticle'):
+        index[field] = {}
+        for key, value in media[field].items():
+            if value != records[value['code']]:
+                raise ValueError(f'媒体索引与原文不一致 {key}')
+            index[field][key] = value['code']
+    gallery = []
+    refs = {row['id']:row for row in [*data['articles'], *data['words']]}
+    for item in media['gallery']:
+        target = refs[item['targetId']]
+        row = dict(item)
+        for key, value in [('title', target.get('title',target.get('name'))),
+                           ('headline',target.get('question')),
+                           ('summary',target.get('definition')),
+                           ('path','可视化原理图/' + item['file'])]:
+            if value and row.get(key) == value:
+                del row[key]
+        gallery.append(row)
+    catalog = {**media, **index, 'gallery':gallery}
+
+    lazy = {**compile_titles(data, code), 'assets': data['assets'], 'language': data['language'], 'media': catalog,
+            'signals': load('signals'), 'samples': load('pronunciations')}
+    initial = {k:v for k,v in data.items() if k not in lazy}
+    order = {}
+    for word in sorted(data['words'], key=lambda w: w['spell'][0] or w['name'].lower()):
+        initial_letter = (word['spell'][0] or word['name'])[0].upper()
+        order.setdefault(initial_letter, []).append(word['id'])
+    initial['spelling'] = list(order.items())
+    return initial, lazy
+
+
+def compact(js):
+    result = []
+    in_template = False
+    for line in js.split('\n'):
+        if not in_template and line.lstrip().startswith('//'):
+            continue
+        result.append(line if in_template else line.lstrip())
+        if line.count(chr(96)) % 2:
+            in_template = not in_template
+    if in_template:
+        raise ValueError('未闭合的模板字面量')
+    return '\n'.join(result)
+
+
+def literal(value):
+    return "JSON.parse('" + inline(value).replace('\\', '\\\\').replace("'", "\\'") + "')"
+
+
+def init_records(data, code):
+    groups = re.findall(r'const (?:B1_DATA|data)=(\[.*?\]);', code['trial-figures'], re.S)
+    labels = re.findall(r"""\[\s*["']([\w-]+)["']\s*,""", '\n'.join(groups))
+    ids = {w['id'] for w in data['words']}
+    aliases = re.search(r'const TRIAL_ALIASES=(.*?);', code['trial-figures'])[1]
+    trial = {key for key in labels if key in ids} | set(re.findall(r"'(\w+)'\s*:", aliases))
+    if len(trial) < 70:
+        raise ValueError('词典互动索引缺项')
+    def thin(field, keys):
+        return [{key:x[key] for key in keys if key in x} for x in data[field]]
     return {
-        'html': doc.encode('utf-8'),
-        'corpus.js': corpus_js.encode('utf-8'),
-        'app.js': app_js.encode('utf-8'),
-        'audio.js': audio_js.encode('utf-8'),
+        'sections': data['sections'], 'chapters': data['chapters'],
+        'articles': thin('articles',['id','title','section','order','cell']),
+        'words': thin('words',['id','name','unit']),
+        'cells': thin('cells',['key','dimension_id','dimension_name','stage']),
+        'books': thin('books',['title']),
+        'legacy': {},
+        'animated':[key for key,item in data['media']['byArticle'].items() if item['mode']=='animated'],
+        'specialLessons':sorted(set(re.findall(r"^adjust\('([^']+)'", code['practice'],re.M)) |
+                                 set(re.findall(r"^ '([\w-]+)':\[", code['pronounce'],re.M))),
+        'trialNames': sorted(trial)
     }
 
 
+def assemble(data=None, code=None):
+    data = data or corpus()
+    code = code or sources()
+    initial, lazy = pack_library(data, code)
+    boot = init_records({**data,'spelling':initial['spelling']}, code)
+    from site_icons import assemble_icons
+    ui,topics,extras,sprite,logo,masks = assemble_icons(WEB/'icons',data['articles'])
+    code = dict(code)
+    code['icons'] = code['icons'].replace('/* ICON_CATALOG */',inline(ui))
+    code['emblems'] = code['emblems'].replace('/* TOPIC_ICONS */',inline(topics)).replace('/* TOPIC_PATHS */',inline(extras))
+    header, home, cards = compile_overview(data, code, logo)
+    # Keep the original cascade order. The reader and gallery rules only need
+    # to exist when their first controller becomes available under file://.
+    sheets = {n[:2]:(WEB/n).read_text('utf8') for n in STYLES}
+    shell, reader = sheets['08'].split('/* A chapter keeps',1)
+    reader, palette = ('/* A chapter keeps'+reader).split('/* One command surface',1)
+    primary = [sheets['01'], sheets['02'], sheets['04'], sheets['06'], sheets['07'], shell+'/* One command surface'+palette]
+    secondary = [sheets['03'], sheets['05'], reader, sheets['09']]
+    def css(raw):
+        return re.sub(r'(?s)/\*.*?\*/', '', '\n'.join(line.strip() for line in raw.splitlines())).strip()
+    styles = '</style><style id="reader-sheet"></style><style>'.join(
+        [css('\n'.join(primary[:2])), css(primary[2])]) + '</style><style id="views-sheet"></style><style>' + css('\n'.join(primary[3:]))
+    styles += '\n:root{'+masks+'}'
+    deferred = 'installSheets('+','.join(inline(css(x))for x in [secondary[0],secondary[1],secondary[2]+'\n'+secondary[3]])+');\n'
+    visuals = 'signal motion tutor speech exhibits plates diagrams phone sketch neighbours covers emblems marks trial-figures wordplates'.split()
+    pages = 'labels contrast practice evidence pages choices dictionary gallery documents term pronounce'.split()
+    engine = '\n'.join(code[key] for key in SEARCH)
+    def module(names):
+        return compact('\n'.join(code[name] for name in names))
+    def fields(*keys):
+        return '\n'.join('slots.'+name+'=()=>'+literal(lazy[name])+';' for name in keys)
+    supplement = {k: initial[k] for k in ['articles','words','cells','books','license','bibliography','spelling']}
+    supplement['trialCards'] = cards
+    compressed=base64.b64encode(gzip.compress(inline(lazy['searchPrep']).encode('utf8'),compresslevel=7,mtime=0)).decode('ascii')
+    chunks = {
+        'articles': deferred+'installLibrary('+literal(supplement)+');\n'+fields('media','rankedTerms')+'\n'+module(pages),
+        'visuals': module(visuals),
+        'language': fields('language')+'\nslots.compressedSearch=()=>'+inline(compressed)+';\n'+compact(code['search-engine'].replace('/* SEARCH_ENGINE */',engine)),
+        'extras': fields('signals','assets','samples'),
+    }
+    outputs = {}
+    urls = {}
+    for key, js in chunks.items():
+        js += "\nAtlas.register('" + key + "');\n"
+        relative = 'web/dist/' + key + '.js'
+        outputs[relative] = js.encode('utf8')
+        urls[key] = './' + relative
+    core = module([n for n in SCRIPTS if n not in pages+visuals])
+    # Use the design tokens during assembly. Reading computed styles here
+    # at runtime would synchronize the entire initial document.
+    tokens = {}
+    for key in ['dur-fast','dur-tap','dur-panel','dur-space','ease-spring','ease-exit']:
+        raw = re.search(r'--'+key+r':\s*([^;]+);', sheets['01'])[1].strip()
+        tokens[key] = int(raw[:-2]) if raw.endswith('ms') else raw
+    core = core.replace('/* MOTION_TOKENS */', inline(tokens))
+    core = core.replace('/* OFFLINE_PACKS */',inline(urls))
+    check_js = core + '\n' + '\n'.join(chunks.values())
+    subprocess.run(['node','--check'],input=check_js.encode('utf8'),check=True)
+    template = (WEB/'index.html').read_text('utf-8')
+    for rule in ("default-src 'none'", "connect-src 'none'", "base-uri 'none'", "form-action 'none'"):
+        if rule not in template:
+            raise ValueError('缺少离线限制 '+rule)
+    stats = f"{len(data['articles']) + len(data['words'])} 个词条与 {data['media']['total']} 份原理图解"
+    source = template.replace('<!-- ICON_SPRITE -->',sprite).replace('<!-- HEADER -->',header).replace('<!-- OVERVIEW -->',home)
+    source = source.replace('/* EARLY_BOOT */',(WEB/'early.js').read_text('utf8'))
+    source = source.replace('/* BOOT_STATS */',stats).replace('/* STYLES */',styles)
+    source = source.replace('<!-- OFFLINE_DATA -->','<script type="application/json" id="corpus">'+inline(boot)+'</script>')
+    outputs['web/dist/atlas.js'] = core.encode('utf8')
+    if re.search(r'https?://|@import|<script[^>]+src=|<link\s+|url\(\s*["\x27]?//|fetch\s*\(|XMLHttpRequest|WebSocket',source.replace('<script defer fetchpriority="high" src="./web/dist/atlas.js"></script>','')+check_js,re.I):
+        raise ValueError('离线应用出现未登记的依赖')
+    for part in re.findall(r'<script>(.*?)</script>',source,re.S):
+        if part!=core:
+            subprocess.run(['node','--check'],input=part.encode('utf8'),check=True)
+    outputs[TARGET.name]=source.encode('utf8')
+    return outputs
+
+
 def build():
-    data, code = corpus(), sources()
-    check(data, code)
-    return assemble(data, code)
-
-
-def write_atomic(path, payload):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if path.exists() and path.read_bytes() == payload:
-        return
-    temp = None
-    try:
-        with tempfile.NamedTemporaryFile(dir=path.parent, suffix='.part', delete=False) as stream:
-            temp = Path(stream.name)
-            stream.write(payload)
-        if temp.read_bytes() != payload:
-            raise OSError(f'写入不完整，已保留原文件 {path}')
-        temp.replace(path)
-    finally:
-        if temp:
-            temp.unlink(missing_ok=True)
+    data,code=corpus(),sources()
+    check(data,code)
+    return assemble(data,code)
 
 
 def main():
-    if len(sys.argv) > 1:
-        raise SystemExit('请直接运行 build_project.py，仅生成正式离线网页。')
-    parts = build()
-    dist_dir = WEB / 'dist'
-    write_atomic(dist_dir / 'corpus.js', parts['corpus.js'])
-    write_atomic(dist_dir / 'app.js', parts['app.js'])
-    write_atomic(dist_dir / 'audio.js', parts['audio.js'])
-    write_atomic(TARGET, parts['html'])
-    print(TARGET)
-    print('SHA-256', hashlib.sha256(parts['html']).hexdigest())
-    for name in ('corpus.js', 'app.js', 'audio.js'):
-        print(dist_dir / name, len(parts[name]), 'bytes')
+    if len(sys.argv)>1:
+        raise SystemExit('请直接运行 build_project.py')
+    outputs=build()
+    for relative,content in outputs.items():
+        dest=TARGET.parent/relative
+        dest.parent.mkdir(exist_ok=True,parents=True)
+        if not dest.exists() or dest.read_bytes()!=content:
+            with tempfile.NamedTemporaryFile(dir=dest.parent, suffix='.part', delete=False) as stream:
+                stream.write(content)
+                tmp=Path(stream.name)
+            try:
+                if tmp.read_bytes()!=content:
+                    raise OSError('写入未完成')
+                tmp.replace(dest)
+            finally:
+                tmp.unlink(missing_ok=True)
+        print(relative,len(content),hashlib.sha256(content).hexdigest())
 
 
-if __name__ == '__main__':
+if __name__=='__main__':
     main()
