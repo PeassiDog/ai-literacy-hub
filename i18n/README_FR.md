@@ -62,7 +62,7 @@ Quand un enfant vous demande *« Pourquoi l'IA invente-t-elle des faits avec aut
 
 ### Option 1 : Directement dans le navigateur (le plus simple)
 
-Ouvrez [https://peassidog.github.io/ai-literacy-hub/](https://peassidog.github.io/ai-literacy-hub/). En haut à droite, basculez entre mode jour/nuit ou ajoutez vos fiches préférées en favoris locaux.
+Ouvrez [https://peassidog.github.io/ai-literacy-hub/](https://peassidog.github.io/ai-literacy-hub/). Basculez entre mode jour/nuit ou retrouvez vos favoris locaux en bas de la barre latérale (en haut à droite sur mobile).
 
 ### Option 2 : Sur votre ordinateur sans connexion (idéal en classe)
 
@@ -75,7 +75,7 @@ Ouvrez [https://peassidog.github.io/ai-literacy-hub/](https://peassidog.github.i
 
 ## 3. Prise en main en 3 minutes
 
-### 1. Quatre étages clairs accessibles depuis 5 onglets
+### 1. Quatre étages clairs accessibles depuis 5 entrées (barre latérale sur ordinateur, barre inférieure sur mobile)
 
 1. **Carte des savoirs (`知识图谱`)** : 151 notions clés réparties en 3 étapes et 10 chapitres, avec accès rapides, suivi de lecture local et prolongements clairs.
 2. **Visuels & Labos (`图解与实验`)** : Les **288 ressources visuelles** réunies sur une seule page filtrable (172 animations + 30 planches + 86 labos interactifs manipulables sur place, sans lecture automatique).

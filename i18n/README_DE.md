@@ -62,7 +62,7 @@ Wenn dein Kind fragt *„Warum erzählt die KI manchmal mit voller Überzeugung 
 
 ### Weg 1: Direkt im Browser öffnen (am bequemsten)
 
-Einfach [https://peassidog.github.io/ai-literacy-hub/](https://peassidog.github.io/ai-literacy-hub/) aufrufen. Oben rechts lassen sich Tag-/Nachtmodus umschalten und Lesezeichen lokal speichern.
+Einfach [https://peassidog.github.io/ai-literacy-hub/](https://peassidog.github.io/ai-literacy-hub/) aufrufen. Tag-/Nachtmodus und lokale Lesezeichen findest du unten in der Seitenleiste (mobil oben rechts).
 
 ### Weg 2: Offline auf dem Rechner nutzen (perfekt fürs Klassenzimmer)
 
@@ -75,7 +75,7 @@ Einfach [https://peassidog.github.io/ai-literacy-hub/](https://peassidog.github.
 
 ## 3. 3-Minuten-Schnellstart
 
-### 1. Vier Ebenen, fünf übersichtliche Reiter oben
+### 1. Vier Ebenen, fünf übersichtliche Bereiche (Seitenleiste am Desktop, untere Leiste mobil)
 
 1. **Wissenskarte (`知识图谱`)**: 151 Kerneinträge in 3 Phasen und 10 Kapiteln, mit Schnellzugängen, lokalem Lesefortschritt und klaren Lernpfaden.
 2. **Grafiken & Labs (`图解与实验`)**: Alle **288 Visualisierungen** auf einer Seite (172 Animationen + 30 Infografiken + 86 interaktive Labs direkt bedienbar, alles ohne Autoplay).

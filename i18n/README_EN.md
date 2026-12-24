@@ -62,7 +62,7 @@ Ever had a kid ask *"Why does AI make stuff up with the confidence of someone wh
 
 ### Option 1: Open straight in your browser (easiest)
 
-Visit [https://peassidog.github.io/ai-literacy-hub/](https://peassidog.github.io/ai-literacy-hub/). Toggle Day/Night mode or bookmark favorite entries in the top-right corner.
+Visit [https://peassidog.github.io/ai-literacy-hub/](https://peassidog.github.io/ai-literacy-hub/). Toggle Day/Night mode or open local bookmarks from the sidebar bottom (top right on mobile).
 
 ### Option 2: Download for offline classrooms (no internet needed)
 
@@ -75,7 +75,7 @@ Visit [https://peassidog.github.io/ai-literacy-hub/](https://peassidog.github.io
 
 ## 3. 3-Minute Quick Tour
 
-### 1. Four clean layers, five tabs at the top
+### 1. Four clean layers, five main views (left sidebar on desktop, bottom bar on mobile)
 
 1. **Knowledge Map (`知识图谱`)**: 151 core entries arranged across 3 stages and 10 chapters, with quick-entry shortcuts, local reading progress tracking, and clear prerequisite/next trails.
 2. **Visuals & Labs (`图解与实验`)**: All **288 visual items** — 172 animations, 30 static diagrams, and 86 interactive labs — unified in one filterable gallery with manual playback and an in-place interactive workbench.
